@@ -1,6 +1,7 @@
 import { Menu, X } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import { getSponsorHealth } from '../api/claim-api';
 import { BrandMark } from './BrandMark';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -21,13 +22,37 @@ export interface AppShellProps {
   children: ReactNode;
 }
 
+type FooterApiStatus = 'loading' | 'online' | 'offline';
+
 export function AppShell({ children }: AppShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [apiStatus, setApiStatus] = useState<FooterApiStatus>('loading');
   const location = useLocation();
 
   // Close mobile nav whenever the route changes.
   useEffect(() => {
     setMobileMenuOpen(false);
+  }, [location.pathname]);
+
+  // Probe live Sponsor API health so the footer status stays honest on both local and static deployments.
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+
+    void getSponsorHealth(controller.signal)
+      .then((res) => {
+        if (!active) return;
+        setApiStatus(res && res.ok === true ? 'online' : 'offline');
+      })
+      .catch(() => {
+        if (!active || controller.signal.aborted) return;
+        setApiStatus('offline');
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
   }, [location.pathname]);
 
   return (
@@ -105,7 +130,17 @@ export function AppShell({ children }: AppShellProps) {
           <span>
             BibDrop — Sponsor-funded race photo delivery unlocked via Nervos Fiber HTLC preimage.
           </span>
-          <span className="mono">Pudge Testnet · Live Fiber Settlement</span>
+          <span
+            className={`mono app-footer-status app-footer-status-${apiStatus}`}
+            data-status={apiStatus}
+          >
+            <span className="app-footer-status-dot" aria-hidden="true" />
+            {apiStatus === 'online'
+              ? 'Pudge Testnet · Live Fiber Settlement'
+              : apiStatus === 'loading'
+                ? 'Pudge Testnet · Checking API…'
+                : 'Pudge Testnet · API Offline (Connect Backend or Run Locally)'}
+          </span>
         </div>
       </footer>
     </div>

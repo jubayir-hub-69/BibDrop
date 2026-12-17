@@ -12,8 +12,10 @@ Choose the verification path that matches your available time:
 
 ## Option A — Hosted Interface Quick Inspection (~2 Minutes)
 
-- **Hosted URL:** `[USER TO FILL: https://<hosted-bibdrop-url>]`
-- **Deployment Mode:** `[USER TO FILL: State clearly whether this URL is connected to a live self-hosted Sponsor API + Fiber testnet node on your own server (include demo test pass links/credentials if so), OR serves as a hosted frontend interface preview paired with the 90-second live testnet demo video and Option B local setup.]`
+- **Hosted URL (Public, No Auth Wall):** `https://bibdrop.vercel.app`
+- **Source Repository (Public):** `https://github.com/jubayir-hub-69/BibDrop`
+- **Deployment Mode (Honest Disclosure):** Static frontend interface hosted publicly on Vercel (`web/` root directory, Vite SPA with `web/vercel.json` security headers and `/api/*` passthrough exclusion). Because there is **no shared public Fiber LSP** for this hackathon, live CKB Pudge testnet Fiber settlements run via our two self-hosted native `fnn v0.10.1` nodes (shown live in the 90-second demo video and reproducible locally in Option B). Both the top service pills and the page footer dynamically probe `/api/health` and honestly report `API Offline (Connect Backend or Run Locally)` when no backend is attached.
+- **Connecting a Live Self-Hosted Backend (VPS or Named Cloudflare Tunnel):** To attach a live self-hosted Sponsor API + `fnn` node while keeping `HttpOnly; SameSite=Lax` cookies first-party on `https://bibdrop.vercel.app`, add a reverse-proxy rewrite in `web/vercel.json` above the SPA fallback (`{ "source": "/api/:path*", "destination": "https://<your-sponsor-api-host>/api/:path*" }`) or set `VITE_SPONSOR_API_URL` / `VITE_SELLER_GALLERY_URL` in Vercel Project Settings.
 
 What to inspect on the hosted interface:
 1. **`/` (Overview):** Live service probes for Sponsor API (`/api/health`) and stoppable Seller Gallery (`/api/gallery/health`), 3-step protocol summary, and Light / System / Dark theme toggle in the header.

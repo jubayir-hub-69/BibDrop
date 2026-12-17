@@ -165,6 +165,36 @@
   gap: var(--space-3);
 }
 
+.app-footer-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.app-footer-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: var(--text-subtle);
+}
+
+.app-footer-status-online {
+  color: var(--success);
+}
+
+.app-footer-status-online .app-footer-status-dot {
+  background: var(--success);
+}
+
+.app-footer-status-offline {
+  color: var(--warning);
+}
+
+.app-footer-status-offline .app-footer-status-dot {
+  background: var(--warning);
+}
+
 @media (max-width: 960px) {
   .app-nav {
     display: none;

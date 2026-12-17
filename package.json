@@ -15,9 +15,9 @@
   ],
   "scripts": {
     "build:shared": "npm run build -w @bibdrop/shared",
-    "build": "npm run build -w @bibdrop/shared && npm run build -w @bibdrop/api -w @bibdrop/seller -w @bibdrop/web --if-present",
-    "typecheck": "npm run build -w @bibdrop/shared && npm run typecheck --workspaces --if-present",
-    "test": "npm run build -w @bibdrop/shared && npm run test --workspaces --if-present && npm run test:suite",
+    "build": "npm run build -w @bibdrop/shared && npm run build -w @bibdrop/api && npm run build -w @bibdrop/seller -w @bibdrop/web --if-present",
+    "typecheck": "npm run build -w @bibdrop/shared && npm run build -w @bibdrop/api && npm run typecheck --workspaces --if-present",
+    "test": "npm run build -w @bibdrop/shared && npm run build -w @bibdrop/api && npm run test --workspaces --if-present && npm run test:suite",
     "test:suite": "vitest run --config vitest.config.mts",
     "test:shared": "npm run test -w @bibdrop/shared",
     "env:init": "tsx scripts/init-env.ts",

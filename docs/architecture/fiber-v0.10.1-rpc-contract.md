@@ -8,7 +8,7 @@
 > - `https://www.fiber.world/docs/quick-start/run-a-node/rust` (HTTP 200, page updated `2026-11-16`, `v0.10.1`)
 > - `https://www.fiber.world/docs/quick-start/basic-transfer` (HTTP 200, page updated `2026-12-07`, `v0.10.1`)
 > - `https://www.fiber.world/docs/build/encrypted-data-payment` (HTTP 200, `v0.10.1`)
-> - Repository hackathon rules: `docs/hackathon/brief.md`, `docs/hackathon/resources.md`, `docs/hackathon/submission-checklist.md`
+> - Official hackathon announcement: `https://talk.nervos.org/t/show-me-the-use-case-fiber-network-product-hackathon-announcement/11371`
 
 ---
 

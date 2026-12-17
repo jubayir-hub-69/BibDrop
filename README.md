@@ -2,6 +2,10 @@
 
 **Sponsor-funded race photo delivery unlocked atomically via Nervos Fiber Network payments.**
 
+- **Hosted Product Interface (Public):** [https://bibdrop.vercel.app](https://bibdrop.vercel.app) *(static frontend interface; connect a self-hosted Sponsor API + Fiber node or run locally via the Quickstart below for live testnet settlement)*
+- **Source Repository:** [https://github.com/jubayir-hub-69/BibDrop](https://github.com/jubayir-hub-69/BibDrop)
+- **Demo Video (90s Live Testnet Walkthrough):** *Prepared via [docs/submission/demo-script-90s.md](docs/submission/demo-script-90s.md) — link published with CKBoost Quest 3.2 submission*
+
 BibDrop lets local race sponsors fund runners' finish-line photos under a hard on-budget cap without forcing runners to install a wallet, hold crypto, or create an account. Photographers encrypt each full-resolution master with a key derived from a real Nervos Fiber `sha256` invoice preimage and stage only ciphertext plus a watermarked preview on the Sponsor API. When a runner scans their private bib QR pass, the Sponsor API pays the photographer over Fiber, recovers the revealed payment preimage, and unlocks the unwatermarked master immediately.
 
 **Key payoff:** Even if you **turn off the photographer's gallery server completely** after staging, a runner can still redeem their pass, settle over Fiber, and unlock their full-resolution photo—then refresh the browser and re-download it for free while the photographer's `Paid` invoice count stays at `1`, and a third runner is cleanly blocked once a 2-photo budget cap (`2.002 tCKB`) is reached.
@@ -76,6 +80,25 @@ Traditional race-photo workflows force a bad trade-off: either the photographer 
 | **EXIF / GPS Privacy Stripping** | `sharp` bakes EXIF orientation (`.rotate().toColorspace('srgb')`) and strips EXIF, GPS, IPTC, XMP, and ICC metadata from both the encrypted master and the diagonal `BIBDROP PREVIEW` WebP watermark preview. |
 | **Web Auth, CSRF & Rate Limits** | Runner pass links use `#<token>` URL fragments scrubbed immediately via `history.replaceState` before exchanging for `HttpOnly`, `SameSite=Lax` cookies (`bibdrop_pass_session`, `bibdrop_admin_session`, `bibdrop_seller_session`). Explicit CORS allowlists (wildcard `*` rejected), `Origin`/`Referer` CSRF checks on cookie mutations, memory-bounded rate limiters, and RFC-4180 formula-neutralized CSV exports. |
 | **1–2,000+ Runner Scale** | Single-tx `batchCreatePasses(2000)` (~18ms in SQLite WAL) with O(N+M) bib-prefix auto-linking, composite indexes, `MAX_CONCURRENT_PAYMENTS` (default `6`, bounded `<= 64`, well under Fiber's `MAX_TLC_NUMBER_IN_FLIGHT = 125`), server-paginated tables, batched QR print sheets (12/24/48 per sheet), and keyset-chunked CSV streaming. |
+
+---
+
+## Verified CKB Pudge Testnet Proof
+
+All end-to-end payment, preimage recovery, restart-persistence, gallery-outage, and ciphertext-repair flows were executed live on **CKB Pudge Testnet** using two native **`fnn v0.10.1`** nodes (`Sponsor :8227` ↔ `Seller :8229`):
+
+| Proof Artifact | Verified On-Chain / Live Testnet Value |
+| :--- | :--- |
+| **Sponsor Faucet Funding TX** (`10,000 tCKB`, block `0x16545e6`) | [`0x09384272...1ee5f299`](https://pudge.explorer.nervos.org/transaction/0x09384272ad1fc57d80a173bf35fb4ec422192d1b7d3e0d47f155d7811ee5f299) (`committed`) |
+| **Seller Faucet Funding TX** (`10,000 tCKB`, block `0x16545ea`) | [`0x3ef1b277...0b97a0`](https://pudge.explorer.nervos.org/transaction/0x3ef1b277617aee7f920b535f276753c8dfc5f1ad9cd3ce4f65a54347ad0b97a0) (`committed`) |
+| **Fiber Channel Funding TX** (`500 tCKB`, block `0x1654601`, `public: false`) | [`0x2c4fb674...6c02fd5e`](https://pudge.explorer.nervos.org/transaction/0x2c4fb67421372a0a92298cf9b85bfdd8d3d162a818f8ba0e6f5daa806c02fd5e) (`committed`) |
+| **Channel ID (`ChannelReady`, `enabled: true`)** | `0x051cb6d1cf9d7c444599d8fce244b607d6a58db9300c83f92716e140ad0a08c5` |
+| **Channel Outpoint** | `0x2c4fb67421372a0a92298cf9b85bfdd8d3d162a818f8ba0e6f5daa806c02fd5e00000000` |
+| **Sponsor / Seller Node Pubkeys (masked)** | `03da69...3cfa41` ↔ `03a972...8fa8ca` (100 tCKB V2 reserve per side → `400/0 tCKB` initial spendable) |
+| **Gate #1 — `npm run fiber:prove -- --verify-restart`** | `1 tCKB` `Fibt` `sha256` invoice (`0xafb6226e...f63f3ce1`), fee `0` shannons, `sha256_match: true`, Seller `get_invoice: Paid`, Sponsor `fnn.exe` stopped & restarted → `get_payment` still returned `Success` + `payment_preimage` (`0x2694db...123cb8`) → re-decrypted cleanly (`400/0 → 399/1 tCKB`). |
+| **Gate #2 — Live Cross-Service Smoke (`api` + `seller` + `fnn`)** | Packed `632 B`-EXIF sample photo → stopped Seller Gallery (`:4020`) → Runner settled in `270 ms` (`0x97473d...b3fa3a`), decrypted EXIF-free JPEG twice (`downloadCount=2`, `Paid=1`, `399/1 → 398/2 tCKB`). |
+| **Gate #3 — `npx tsx scripts/live-e2e-testnet.ts` (3-Pass / 2-Payout / Repair)** | Staged 6 real `Fibt` invoices → stopped `:4020` → Pass #1 settled in `213 ms` (`0x827ae7...5c3d8a`, 2 free downloads, angle B `409`), Pass #2 settled in `214 ms` (`0x84b335...350cd1`), Pass #3 blocked `409 CAP_REACHED` (`0` Fiber session), disk corruption `503 DELIVERY_NEEDS_REPAIR` → seller repair `200` (0 second charge) → channel `398/2 → 396/4 tCKB` (`reconciliationInvariantOk=true`). |
+| **Gate #4 — Live Browser E2E (`http://127.0.0.1:5173`, Mobile + Desktop)** | Redeemed `#<token>` on Mobile `390×844` (URL scrubbed to `/claim`), live SSE unlock (`0x77439d...d21a70` / `0x1321b9...5e00f6`), downloaded `bib-1001-1001-a.jpg` (`79,137 B`), reloaded into `Repeat Visit Recovered`, `/seller` confirmed `Paid Invoices: 1`, channel `396/4 → 395/5 tCKB`. |
 
 ---
 
@@ -155,7 +178,7 @@ npm run dev:seller
 npm run dev:web
 ```
 
-*(For compiled production processes instead of watch mode, run `npm run start:api` and `npm run start:seller` after `npm run build`.)*
+*(For a single-command seeded full-stack launch booting both `fnn` nodes, Sponsor API, Seller Gallery, Vite UI, and 6 fresh 1-hour testnet invoices in one terminal, run `npx tsx scripts/live-demo-stack.ts --seed`. To run the automated 3-pass / 2-payout / gallery-stopped / repair proof against your live `ChannelReady` testnet channel, run `npx tsx scripts/live-e2e-testnet.ts`. For compiled production processes instead of watch mode, run `npm run start:api` and `npm run start:seller` after `npm run build`.)*
 
 Quick end-to-end walkthrough in the browser:
 1. Open **`http://localhost:5173/sponsor`**, sign in with `SPONSOR_ADMIN_PASSWORD` from `.env`, create an event (e.g., cap `2.002 tCKB`, price `1 tCKB`, max fee `0.001 tCKB`), register the Seller's 66-hex `pubkey` from `npm run fiber:status` using `SELLER_STAGING_API_KEY` from `.env` (or copy the generated key into `.env` and restart `dev:seller`), and mint passes for bibs `1001–1003`.
@@ -199,16 +222,17 @@ BibDrop/
 ├── web/                   # React 19 + Vite 8 UI (/claim, /sponsor, /seller, printable QR sheets, Light/Dark/System)
 ├── db/schema.sql          # SQLite WAL schema v1 + composite scale indexes
 ├── scripts/               # env:init, Fiber v0.10.1 install/setup/start/stop/status/open-channel/prove, sample photo gen
-└── docs/
-    ├── architecture/
-    │   ├── system-design.md               # Deep architecture, trust boundaries, state machines & scaling
-    │   ├── api-contract.md                # HTTP routes, cookies, CSRF, DTOs, SSE & error codes
-    │   └── fiber-v0.10.1-rpc-contract.md  # Verified Fiber v0.10.1 JSON-RPC wire spec & Windows runtime notes
-    ├── submission/
-    │   ├── demo-script-90s.md             # Shot-by-shot 90s walkthrough & pre-filming checklist
-    │   ├── judge-testing-guide.md         # Step-by-step judge testing instructions (hosted + local testnet)
-    │   └── ckboost-draft-notes.md         # Editable Quest 2 & Quest 3 reference notes
-    └── hackathon/                         # Official hackathon brief, checklist & verified resources
+├── docs/
+│   ├── architecture/
+│   │   ├── system-design.md               # Deep architecture, trust boundaries, state machines & scaling
+│   │   ├── api-contract.md                # HTTP routes, cookies, CSRF, DTOs, SSE & error codes
+│   │   └── fiber-v0.10.1-rpc-contract.md  # Verified Fiber v0.10.1 JSON-RPC wire spec & Windows runtime notes
+│   └── submission/
+│       ├── demo-script-90s.md             # Shot-by-shot 90s walkthrough & pre-filming checklist
+│       ├── judge-testing-guide.md         # Step-by-step judge testing instructions (hosted + local testnet)
+│       └── ckboost-draft-notes.md         # Structured Quest 2 & Quest 3 submission dossier
+├── tests/                                 # 2,000-runner scale, concurrency, crash-recovery & hygiene tests
+└── web/vercel.json                        # Vercel SPA rewrite & security header configuration
 ```
 
 - **Architecture & System Design:** [docs/architecture/system-design.md](docs/architecture/system-design.md)
