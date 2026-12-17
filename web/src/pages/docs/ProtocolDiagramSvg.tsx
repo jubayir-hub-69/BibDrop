@@ -56,7 +56,7 @@ export function ProtocolDiagramSvg() {
 
       <div className="docs-diagram-stage" data-paused={paused ? 'true' : 'false'}>
         <svg
-          className="docs-protocol-svg"
+          className="docs-protocol-svg docs-protocol-svg-desktop"
           viewBox="0 0 1060 364"
           role="img"
           aria-label="BibDrop three-party Fiber Network HTLC preimage unlock architecture diagram showing Seller Gallery, Seller fnn node, Sponsor API with SQLite WAL, Sponsor fnn node, and Runner browser."
@@ -346,6 +346,239 @@ export function ProtocolDiagramSvg() {
           <text x="730" y="216" textAnchor="middle" className="svg-badge-text">
             (repeat = free)
           </text>
+        </svg>
+
+        {/* Mobile-native vertical SVG diagram (<= 679px): 100% visible with zero horizontal scroll */}
+        <svg
+          className="docs-protocol-svg docs-protocol-svg-mobile"
+          viewBox="0 0 344 584"
+          role="img"
+          aria-label="Mobile vertical BibDrop HTLC preimage unlock architecture diagram showing Seller Custody Boundary, Sponsor API and Fiber node, and Runner browser."
+        >
+          <defs>
+            <marker
+              id="bibdrop-m-arrow-stage"
+              viewBox="0 0 10 10"
+              refX="8"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--info)" />
+            </marker>
+            <marker
+              id="bibdrop-m-arrow-htlc"
+              viewBox="0 0 10 10"
+              refX="8"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--accent)" />
+            </marker>
+            <marker
+              id="bibdrop-m-arrow-unlock"
+              viewBox="0 0 10 10"
+              refX="8"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--success)" />
+            </marker>
+          </defs>
+
+          {/* Seller Custody Boundary */}
+          <rect x="8" y="8" width="328" height="202" rx="14" className="svg-boundary-zone" />
+          <text x="20" y="28" className="svg-boundary-label">
+            SELLER CUSTODY BOUNDARY
+          </text>
+
+          {/* M-Node 1: Seller Gallery :4020 */}
+          <g className={!stageActive ? 'svg-node-dim' : undefined}>
+            <rect
+              x="20"
+              y="38"
+              width="304"
+              height="68"
+              rx="10"
+              className="svg-node-box svg-node-box-warning"
+            />
+            <text x="34" y="60" className="svg-title">
+              Seller Gallery / CLI (:4020)
+            </text>
+            <text x="34" y="77" className="svg-subtitle">
+              Stoppable after stage · EXIF strip · AES-GCM
+            </text>
+            <text x="34" y="94" className="svg-badge-text">
+              preimage never sent pre-settlement
+            </text>
+            <circle cx="308" cy="54" r="4" fill="var(--warning)" className="svg-pulse-dot" />
+          </g>
+
+          {/* M-Flow 1A: Gallery -> Seller fnn */}
+          <path d="M 172 106 L 172 132" className="svg-track" />
+          <path
+            d="M 172 106 L 172 132"
+            className={`svg-flow svg-flow-stage svg-flow-forward ${!stageActive ? 'svg-flow-dim' : ''}`}
+            markerEnd="url(#bibdrop-m-arrow-stage)"
+          />
+          <text x="182" y="123" className="svg-badge-text">
+            new_invoice (sha256)
+          </text>
+
+          {/* M-Node 2: Seller fnn :8229 */}
+          <g className={!stageActive && !unlockActive ? 'svg-node-dim' : undefined}>
+            <rect
+              x="20"
+              y="136"
+              width="304"
+              height="62"
+              rx="10"
+              className="svg-node-box svg-node-box-accent"
+            />
+            <text x="34" y="158" className="svg-title">
+              Seller fnn v0.10.1 (:8229)
+            </text>
+            <text x="34" y="175" className="svg-subtitle">
+              Pudge Testnet · Fibt · Fulfill TLC -&gt; preimage
+            </text>
+            <circle cx="308" cy="152" r="4" fill="var(--accent)" className="svg-pulse-dot" />
+          </g>
+
+          {/* M-Flow 2: Seller <-> Sponsor Plane (Stage + Fiber HTLC) */}
+          <path d="M 88 210 L 88 262" className="svg-track" />
+          <path
+            d="M 88 210 L 88 262"
+            className={`svg-flow svg-flow-stage svg-flow-forward ${!stageActive ? 'svg-flow-dim' : ''}`}
+            markerEnd="url(#bibdrop-m-arrow-stage)"
+          />
+          <text x="14" y="241" className="svg-badge-text">
+            stage blob
+          </text>
+
+          <path d="M 172 262 L 172 210" className="svg-track" />
+          <path
+            d="M 172 262 L 172 210"
+            className={`svg-flow svg-flow-htlc svg-flow-forward ${!unlockActive ? 'svg-flow-dim' : ''}`}
+            markerEnd="url(#bibdrop-m-arrow-htlc)"
+          />
+          <text x="132" y="241" textAnchor="middle" className="svg-badge-text">
+            HTLC
+          </text>
+
+          <path d="M 256 210 L 256 262" className="svg-track" />
+          <path
+            d="M 256 210 L 256 262"
+            className={`svg-flow svg-flow-unlock svg-flow-forward ${!unlockActive ? 'svg-flow-dim' : ''}`}
+            markerEnd="url(#bibdrop-m-arrow-unlock)"
+          />
+          <text x="266" y="241" className="svg-badge-text">
+            preimage
+          </text>
+
+          {/* M-Node 3: Sponsor fnn :8227 */}
+          <g className={!unlockActive ? 'svg-node-dim' : undefined}>
+            <rect
+              x="20"
+              y="266"
+              width="304"
+              height="62"
+              rx="10"
+              className="svg-node-box svg-node-box-accent"
+            />
+            <text x="34" y="288" className="svg-title">
+              Sponsor fnn v0.10.1 (:8227)
+            </text>
+            <text x="34" y="305" className="svg-subtitle">
+              ChannelReady · send_payment / get_payment
+            </text>
+            <circle cx="308" cy="282" r="4" fill="var(--accent)" className="svg-pulse-dot" />
+          </g>
+
+          {/* M-Flow 3: Sponsor fnn <-> Sponsor API */}
+          <path d="M 172 328 L 172 354" className="svg-track" />
+          <path
+            d="M 172 328 L 172 354"
+            className={`svg-flow svg-flow-unlock svg-flow-forward ${!unlockActive ? 'svg-flow-dim' : ''}`}
+            markerEnd="url(#bibdrop-m-arrow-unlock)"
+          />
+          <text x="182" y="345" className="svg-badge-text">
+            RocksDB preimage
+          </text>
+
+          {/* M-Node 4: Sponsor API + SQLite WAL :4000 */}
+          <g>
+            <rect
+              x="20"
+              y="358"
+              width="304"
+              height="74"
+              rx="10"
+              className="svg-node-box svg-node-box-success"
+            />
+            <text x="34" y="380" className="svg-title">
+              Sponsor API + SQLite WAL (:4000)
+            </text>
+            <text x="34" y="398" className="svg-subtitle">
+              BEGIN IMMEDIATE hard cap · Encrypted blobs
+            </text>
+            <text x="34" y="415" className="svg-badge-text">
+              Sealed preimage · SSE live event bus
+            </text>
+            <circle cx="308" cy="374" r="4" fill="var(--success)" className="svg-pulse-dot" />
+          </g>
+
+          {/* M-Flow 4: Sponsor API <-> Runner Browser */}
+          <path d="M 122 480 L 122 436" className="svg-track" />
+          <path
+            d="M 122 480 L 122 436"
+            className={`svg-flow svg-flow-htlc svg-flow-forward ${!unlockActive ? 'svg-flow-dim' : ''}`}
+            markerEnd="url(#bibdrop-m-arrow-htlc)"
+          />
+          <text x="112" y="463" textAnchor="end" className="svg-badge-text">
+            POST /claim
+          </text>
+
+          <path d="M 222 436 L 222 480" className="svg-track" />
+          <path
+            d="M 222 436 L 222 480"
+            className={`svg-flow svg-flow-unlock svg-flow-forward ${!unlockActive && !repeatActive ? 'svg-flow-dim' : ''}`}
+            markerEnd="url(#bibdrop-m-arrow-unlock)"
+          />
+          <text x="232" y="458" className="svg-badge-text">
+            SSE + Master
+          </text>
+          <text x="232" y="472" className="svg-badge-text">
+            (repeat = free)
+          </text>
+
+          {/* M-Node 5: Runner Browser /claim */}
+          <g className={!unlockActive && !repeatActive ? 'svg-node-dim' : undefined}>
+            <rect
+              x="20"
+              y="484"
+              width="304"
+              height="90"
+              rx="10"
+              className="svg-node-box svg-node-box-success"
+            />
+            <text x="34" y="507" className="svg-title">
+              Runner Browser (/claim · Zero Wallet)
+            </text>
+            <text x="34" y="526" className="svg-badge-text">
+              1. Scrub #token -&gt; HttpOnly cookie
+            </text>
+            <text x="34" y="544" className="svg-badge-text">
+              2. Pick shot -&gt; Live Fiber SSE unlock
+            </text>
+            <text x="34" y="562" className="svg-badge-text">
+              3. Download master · Refresh = free
+            </text>
+          </g>
         </svg>
       </div>
 

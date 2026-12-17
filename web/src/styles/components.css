@@ -169,6 +169,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .app-footer-status-dot {
@@ -1090,6 +1092,7 @@ dialog.modal::backdrop {
   font-weight: 500;
   color: var(--text-secondary);
   box-shadow: var(--shadow-xs);
+  max-width: 100%;
 }
 
 .service-pill-online {

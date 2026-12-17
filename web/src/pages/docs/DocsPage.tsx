@@ -589,9 +589,13 @@ key  = HKDF-SHA256(IKM, salt, info, 32B) -> AES-256-GCM(12B IV, 16B tag)`}</pre>
             <tbody>
               {ON_CHAIN_PROOFS.map((row) => (
                 <tr key={row.label}>
-                  <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{row.label}</td>
-                  <td className="text-xs text-secondary">{row.detail}</td>
-                  <td>
+                  <td className="docs-proof-artifact" data-label="Artifact">
+                    {row.label}
+                  </td>
+                  <td className="text-xs text-secondary docs-proof-detail" data-label="Details">
+                    {row.detail}
+                  </td>
+                  <td className="docs-proof-hash" data-label="Verified Hash / Explorer">
                     <div className="docs-hash-cell">
                       {row.explorerUrl ? (
                         <a

@@ -294,15 +294,27 @@
 
 .docs-diagram-stage {
   padding: var(--space-5);
-  overflow-x: auto;
   background: var(--bg-surface);
 }
 
 .docs-protocol-svg {
   display: block;
   width: 100%;
-  min-width: 720px;
   height: auto;
+}
+
+.docs-protocol-svg-mobile {
+  display: none;
+}
+
+@media (max-width: 679px) {
+  .docs-protocol-svg-desktop {
+    display: none;
+  }
+
+  .docs-protocol-svg-mobile {
+    display: block;
+  }
 }
 
 /* Inline SVG semantic styling */
@@ -526,6 +538,14 @@
   margin: 0;
 }
 
+@media (max-width: 679px) {
+  .docs-code-block {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 0.72rem;
+  }
+}
+
 .docs-state-lane {
   display: flex;
   flex-direction: column;
@@ -659,7 +679,7 @@
 
 .docs-metric-value {
   font-family: var(--font-display);
-  font-size: var(--text-xl);
+  font-size: clamp(1.15rem, 3.2vw, 1.375rem);
   font-weight: 800;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -704,6 +724,71 @@
 
 .docs-proof-table tr:last-child td {
   border-bottom: 0;
+}
+
+.docs-proof-artifact {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (max-width: 679px) {
+  .docs-proof-table-wrap {
+    overflow-x: visible;
+    border: 0;
+    background: transparent;
+  }
+
+  .docs-proof-table,
+  .docs-proof-table tbody,
+  .docs-proof-table tr,
+  .docs-proof-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .docs-proof-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .docs-proof-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .docs-proof-table tr {
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+  }
+
+  .docs-proof-table td {
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .docs-proof-artifact {
+    white-space: normal;
+    font-size: var(--text-sm);
+    color: var(--text-primary);
+  }
+
+  .docs-proof-detail {
+    margin-top: 4px;
+    line-height: 1.5;
+  }
+
+  .docs-proof-hash {
+    margin-top: var(--space-3);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--border-subtle);
+  }
 }
 
 .docs-hash-cell {

@@ -238,7 +238,7 @@ export function HomePage() {
           </Link>
           <Link to="/docs" className="btn btn-ghost btn-lg">
             <BookOpen size={18} aria-hidden="true" />
-            <span>Architecture &amp; Proof</span>
+            <span>Docs</span>
           </Link>
         </div>
       </section>
