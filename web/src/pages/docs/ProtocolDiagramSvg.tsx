@@ -411,7 +411,7 @@ export function ProtocolDiagramSvg() {
               Seller Gallery / CLI (:4020)
             </text>
             <text x="34" y="77" className="svg-subtitle">
-              Stoppable after stage · EXIF strip · AES-GCM
+              Stoppable · EXIF strip · AES-256-GCM
             </text>
             <text x="34" y="94" className="svg-badge-text">
               preimage never sent pre-settlement
@@ -444,7 +444,7 @@ export function ProtocolDiagramSvg() {
               Seller fnn v0.10.1 (:8229)
             </text>
             <text x="34" y="175" className="svg-subtitle">
-              Pudge Testnet · Fibt · Fulfill TLC -&gt; preimage
+              Fibt · Fulfill TLC -&gt; reveal preimage
             </text>
             <circle cx="308" cy="152" r="4" fill="var(--accent)" className="svg-pulse-dot" />
           </g>
