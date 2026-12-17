@@ -1,31 +1,31 @@
 # BibDrop
 
-**Sponsor-funded race photo delivery unlocked atomically via Nervos Fiber Network payments.**
+**Sponsor-funded race photo delivery on Nervos Fiber Network: Fiber pays the photographer and releases the secret needed to unlock the selected photo. If the file needs repair after payment, the sponsor isn't charged again for that claim.**
 
 [Hosted Interface](https://bibdrop.vercel.app) · [Live Protocol Docs](https://bibdrop.vercel.app/docs) · [System Design](docs/architecture/system-design.md) · [API Contract](docs/architecture/api-contract.md) · [Judge Testing Guide](docs/submission/judge-testing-guide.md) · [90s Demo Script](docs/submission/demo-script-90s.md)
 
 | Surface | Details |
 | :--- | :--- |
-| **Hosted Product Interface (Public)** | [https://bibdrop.vercel.app](https://bibdrop.vercel.app) — static frontend interface (`/`, `/claim`, `/sponsor`, `/seller`, `/docs`); connect a self-hosted Sponsor API + Fiber node or run locally for live testnet settlement |
+| **Demo Video (90s Live Testnet)** | **Pending upload** — add the verified signed-out playable video URL here and in CKBoost Quest 3.2 (filming runbook: [docs/submission/demo-script-90s.md](docs/submission/demo-script-90s.md)) |
+| **Hosted Product Interface (Public)** | [https://bibdrop.vercel.app](https://bibdrop.vercel.app) — static frontend interface (`/`, `/claim`, `/sponsor`, `/seller`, `/docs`); explore the protocol walkthrough & Pudge TX proofs at `/docs` without a backend, or run locally for live testnet settlement |
 | **Source Repository** | [https://github.com/jubayir-hub-69/BibDrop](https://github.com/jubayir-hub-69/BibDrop) |
 | **Protocol & Network** | Native `nervosnetwork/fiber` **`v0.10.1`** (`Fibt`, `sha256` invoices, CKB Pudge Testnet, zero mocked payment paths in `src/`) |
 | **Verification Suite** | `npm run clean` -> `npm run typecheck` -> `npm run build` -> `npm test`: **`131/131` passing** across 10 test suites (Node.js `22+`) |
-| **Demo Video (90s Live Testnet)** | Runbook in [docs/submission/demo-script-90s.md](docs/submission/demo-script-90s.md) — external link submitted with CKBoost Quest 3.2 |
 
 ---
 
 ## Product Summary & Three-Party Model
 
-BibDrop lets local race sponsors fund runners' finish-line photos under a hard budget cap without forcing runners to install a wallet, hold crypto, or create an account. Photographers encrypt each full-resolution master with a key derived from a real Nervos Fiber `sha256` invoice preimage and stage only ciphertext plus a watermarked preview on the Sponsor API. When a runner scans their private bib QR pass, the Sponsor API pays the photographer over Fiber, recovers the revealed payment preimage, and unlocks the unwatermarked master immediately.
+BibDrop lets local race sponsors fund runners' finish-line photos under a **sponsor-side budget cap** (enforced in the Sponsor API's SQLite WAL ledger, not an on-chain escrow) without forcing runners to install a wallet, hold crypto, or create an account. Photographers encrypt each full-resolution master with a key derived from a real Nervos Fiber `sha256` invoice preimage and stage only ciphertext plus a watermarked preview on the Sponsor API. When a runner scans their private bib QR pass, **Fiber pays the photographer and releases the secret needed to unlock the selected photo. If the file needs repair after payment, the sponsor isn't charged again for that claim.**
 
 | Role | Portal | Workflow | Custody Boundary |
 | :--- | :--- | :--- | :--- |
 | **Runner** | `/claim` | Scans private `#<token>` QR, picks one finish-line shot, claims free, and downloads the unwatermarked master. Repeat visits recover the photo free. | Zero wallet, zero crypto UX; `#<token>` scrubbed immediately into an `HttpOnly` cookie. |
-| **Race Sponsor** | `/sponsor` | Sets a hard `tCKB` event cap, registers photographers by Fiber pubkey, batch-mints 1–2,000 printable QR passes, and audits payout vs. delivery separately. | Holds encrypted blobs, sealed `derivation_secret`, and Sponsor `fnn` channel. Never receives `payment_preimage` or plaintext before settlement (`400 FORBIDDEN_FIELD`). |
+| **Race Sponsor** | `/sponsor` | Sets a sponsor-side `tCKB` event cap, registers photographers by Fiber pubkey, batch-mints 1–2,000 printable QR passes, and audits payout vs. delivery separately. | Holds encrypted blobs, sealed `derivation_secret`, and Sponsor `fnn` channel. Never receives `payment_preimage` or plaintext before settlement (`400 FORBIDDEN_FIELD`). |
 | **Photographer** | `/seller` (`:4020`) + CLI | Strips EXIF/GPS locally via `sharp`, mints signed `sha256` Fiber invoices, stages ciphertext, and can stop `:4020` after staging while continuing to get paid. | Holds stripped local masters, sealed repair preimages, and Seller `fnn` node (`:8229`). |
 
 > [!NOTE]
-> **Key Payoff:** Even if you **turn off the photographer's gallery server (`:4020`) completely** after staging, a runner can still redeem their pass, settle over Fiber, and unlock their full-resolution photo—then refresh the browser and re-download it for free while the photographer's `Paid` invoice count stays at `1`, and a third runner is cleanly blocked once a 2-photo budget cap (`2.002 tCKB`) is reached.
+> **Key Payoff (Gallery Outage, Not Offline Payment):** Even if you **turn off the photographer's gallery server (`:4020`) completely** after staging, a runner can still redeem their pass, settle over Fiber, and unlock their full-resolution photo—then refresh the browser and re-download it for free while the photographer's `Paid` invoice count stays at `1`, and a third runner is cleanly blocked once a 2-photo sponsor-side budget cap (`2.002 tCKB`) is reached. The Sponsor API and both Fiber nodes stay online—this demonstrates resilience to a **gallery outage**, not an offline payment.
 
 ---
 
@@ -79,15 +79,15 @@ stateDiagram-v2
         [*] --> pending : "BEGIN IMMEDIATE reserve (price + max_fee)"
         pending --> dispatching : "Worker lease claimed"
         dispatching --> inflight : "send_payment admitted"
-        dispatching --> unknown_outcome : "Transport timeout / crash (reservation held)"
-        inflight --> unknown_outcome : "Poll transport error (reservation held)"
+        dispatching --> unknown_outcome : "Transport timeout, crash, or expired lease not-found (reservation held)"
+        inflight --> unknown_outcome : "Poll transport error or not-found (reservation held for operator review)"
         unknown_outcome --> inflight : "get_payment -> Created / Inflight"
         dispatching --> succeeded : "Preimage verified + single-shot fee refund"
         inflight --> succeeded : "Preimage verified + single-shot fee refund"
         unknown_outcome --> succeeded : "Recovered via get_payment(originalHash)"
-        dispatching --> failed : "Confirmed Failed or expired-lease not-found"
-        inflight --> failed : "Confirmed Failed (reservation released)"
-        unknown_outcome --> failed : "Confirmed Failed (reservation released)"
+        dispatching --> failed : "Synchronous non-duplicate RPC reject + get_payment not-found"
+        inflight --> failed : "Confirmed Fiber Failed (reservation released)"
+        unknown_outcome --> failed : "Confirmed Fiber Failed (reservation released)"
     }
 
     state "delivery_status (Encrypted Blob)" as Delivery {
@@ -108,8 +108,8 @@ For full topology, secret custody matrices, cryptographic framing, and scaling i
 
 Traditional race-photo workflows force a bad trade-off: either the photographer hands over unencrypted masters upfront and chases invoices after race day, or runners hit a `$15–$30` checkout wall and abandon the gallery.
 
-- **Where Fiber shines:** A Fiber `sha256` HTLC/TLC binds **instant per-photo settlement** directly to **cryptographic key release**. The Sponsor API cannot decrypt a single staged master until it actually pays the photographer's invoice; the photographer gets paid per verified unlock without running a 24/7 storefront; and the sponsor enforces an exact per-event cap (`2.002 tCKB` for 2 x `1 tCKB` photos + `0.001 tCKB` max fee each) with zero over-spend.
-- **Honest boundary (when bank transfer is better):** If one sponsor hires a single staff photographer on a flat day-rate buyout with no per-photo metering or multi-photographer split, a standard bank transfer plus a shared folder is simpler and needs zero channel liquidity. BibDrop's Fiber model pays off when **multiple independent photographers** stage photos under a **shared metered sponsor cap** and want atomic pay-on-unlock settlement without a trusted billing intermediary taking a 15–35% marketplace cut.
+- **Where Fiber shines:** A Fiber `sha256` HTLC/TLC binds **instant per-photo settlement** directly to **key release** (while intentionally separating payment from file delivery so a damaged file enters repair with zero second charge). The Sponsor API cannot decrypt a single staged master until it pays the photographer's invoice; the photographer gets paid per verified unlock even during a **gallery outage** (with their Fiber node online); and the sponsor enforces a **sponsor-side budget cap** (`2.002 tCKB` for 2 x `1 tCKB` photos + `0.001 tCKB` max fee each) with zero over-spend.
+- **Honest boundary (when bank transfer is better):** If one sponsor hires a single staff photographer on a flat day-rate buyout with no per-photo metering or multi-photographer split, a standard bank transfer plus a shared folder is simpler and needs zero channel liquidity. BibDrop's Fiber model pays off when **multiple independent photographers** stage photos under a **shared metered sponsor-side cap** and want immediate pay-on-unlock settlement without a trusted billing intermediary taking a 15–35% marketplace cut.
 - **Why CKB + Fiber `v0.10.1`:** Fiber channels settle off-chain in sub-second hops with near-zero fees (`0` shannons on a direct channel), backed by CKB on-chain `FundingLock` / `CommitmentLock` security and native UDT support for future stablecoin payouts. Because **no shared public LSP exists for this hackathon** and Hosted LSP (`v0.11.0-rc1`) is devnet/testnet evaluation only, BibDrop runs stable **`v0.10.1`** nodes directly with zero hidden central relay.
 
 ---
@@ -142,7 +142,7 @@ All end-to-end payment, preimage recovery, restart-persistence, gallery-outage, 
 | **Cryptographic Key Binding** | Offer key = `HKDF-SHA256(ikm = payment_preimage || derivation_secret, salt = SHA-256(lenPrefixed("bibdrop:v1:hkdf-salt", eventId, offerId)), info = lenPrefixed("bibdrop:v1:offer-key", eventId, offerId))`. Encrypted with `AES-256-GCM` (12-byte random IV, 16-byte tag) using injective uint32 length-prefixed AAD (`bibdrop:v1:aad`, `eventId`, `offerId`, `photographerId`, `priceShannons`). |
 | **Preimage Confidentiality & At-Rest Sealing** | `POST /api/seller/offers/stage` strictly rejects any preimage/plaintext field (`400 FORBIDDEN_FIELD`). Recovered preimages (`claim:<id>`), derivation secrets (`offer:<id>`), and seller repair preimages (`seller-offer:<id>`) are sealed at rest with AES-256-GCM (`sealSecret`) and masked in all API responses and logs. |
 | **Strict Invoice Validation** | `validateStagedInvoice` compensates for Fiber `v0.10.1` `parse_invoice` allowing unsigned invoices: rejects `signature === null`, enforces `Fibt`, `hash_algorithm === "sha256"`, exact payee pubkey, exact amount, bounded expiry (`>= MIN_INVOICE_REMAINING_SECONDS`), no unexpected UDT script, and single-part (`rejectMpp: true`). |
-| **Crash & Timeout Recovery** | `payment_hash` is persisted before calling `send_payment`. Ambiguous transport timeouts or restarts transition claims to `unknown_outcome` (holding the reservation) and reconcile exclusively via `get_payment(originalPaymentHash)`—which hydrates `payment_preimage` from RocksDB even across `fnn` restarts—preventing double payment. |
+| **Crash & Timeout Recovery** | `payment_hash` is persisted before calling `send_payment`. Ambiguous transport timeouts, restarts, or expired dispatch leases where Fiber reports `not found` transition claims to `unknown_outcome` (holding the sponsor-side reservation for operator review) and reconcile exclusively via `get_payment(originalPaymentHash)`—which hydrates `payment_preimage` from RocksDB even across `fnn` restarts—preventing both double payment and premature budget release. Reservations release only on definitive Fiber failure. |
 | **Zero-Second-Charge Repair** | `payout_status` and `delivery_status` are decoupled. If a settled blob fails SHA-256 or GCM authentication, `delivery_status` becomes `needs_repair` (`503 DELIVERY_NEEDS_REPAIR`) while `payout_status` stays `succeeded`. The photographer re-encrypts the local stripped master using the sealed original `payment_preimage` (same `payment_hash`), and the Sponsor API test-decrypts before committing—zero second payment. |
 | **EXIF / GPS Privacy Stripping** | `sharp` bakes EXIF orientation (`.rotate().toColorspace('srgb')`) and strips EXIF, GPS, IPTC, XMP, and ICC metadata from both the encrypted master and the diagonal `BIBDROP PREVIEW` WebP watermark preview. |
 | **Web Auth, CSRF & Rate Limits** | Runner pass links use `#<token>` URL fragments scrubbed immediately via `history.replaceState` before exchanging for `HttpOnly`, `SameSite=Lax` cookies (`bibdrop_pass_session`, `bibdrop_admin_session`, `bibdrop_seller_session`). Explicit CORS allowlists (wildcard `*` rejected), `Origin`/`Referer` CSRF checks on cookie mutations, memory-bounded rate limiters, and RFC-4180 formula-neutralized CSV exports. |

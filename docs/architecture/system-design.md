@@ -9,12 +9,12 @@
 
 BibDrop delivers sponsor-funded race finish-line photos without requiring runners to install a crypto wallet or forcing photographers to release unencrypted masters before getting paid.
 
-The core mechanism binds **Nervos Fiber Network `sha256` HTLC/TLC settlement** directly to **AES-256-GCM asset decryption**:
+The core mechanism binds **Nervos Fiber Network `sha256` HTLC/TLC settlement** directly to **decryption-secret release** (while intentionally separating payment from file delivery so a damaged blob enters repair without charging the sponsor again):
 
 1. The photographer encrypts each stripped master locally using an HKDF-SHA256 key derived from `(payment_preimage, derivation_secret)` and registers a signed `Fibt` `sha256` invoice on the Seller Fiber node.
 2. Only ciphertext (`ciphertext || 16-byte GCM tag`), a diagonally watermarked WebP preview, `derivation_secret`, and the signed Fiber invoice are uploaded to the Sponsor API. **`payment_preimage` never leaves the photographer's trust boundary prior to payment.**
-3. After staging, the photographer's gallery server (`:4020`) can be turned off completely. Only the Seller Fiber node (`:8229`) needs to settle incoming Fiber HTLCs.
-4. When a runner claims a photo, the Sponsor API atomically reserves sponsor budget inside SQLite WAL (`BEGIN IMMEDIATE`), pays the invoice over Fiber, recovers the revealed `payment_preimage` from `get_payment`, verifies `SHA-256(preimage) === payment_hash`, seals the preimage at rest, and decrypts the full-resolution master on demand—allowing unlimited free repeat downloads without paying a second time.
+3. After staging, the photographer's gallery server (`:4020`) can be turned off completely (a **gallery outage**, not an offline payment—the Sponsor API and both Fiber nodes stay online to settle HTLCs).
+4. When a runner claims a photo, the Sponsor API reserves budget against the **sponsor-side budget cap** (SQLite WAL `BEGIN IMMEDIATE`, not an on-chain escrow), pays the invoice over Fiber, recovers the revealed `payment_preimage` from `get_payment`, verifies `SHA-256(preimage) === payment_hash`, seals the preimage at rest, and decrypts the full-resolution master on demand—allowing unlimited free repeat downloads without paying a second time.
 
 ---
 
@@ -82,15 +82,15 @@ stateDiagram-v2
         pending --> dispatching: claimNextForDispatch() [sets lease]
         pending --> failed: failClaimAndRelease() [missing offer/event]
         dispatching --> inflight: send_payment returns Created or Inflight
-        dispatching --> unknown_outcome: Transport timeout or inconclusive RPC
+        dispatching --> unknown_outcome: Transport timeout, inconclusive RPC, or expired lease not found (held)
         dispatching --> succeeded: Immediate Success + verified preimage
         dispatching --> failed: Non-duplicate RPC reject + get_payment not found
-        inflight --> unknown_outcome: Poll transport or RPC error
+        inflight --> unknown_outcome: Poll transport, RPC error, or not found (held for operator review)
         unknown_outcome --> inflight: Reconciler get_payment -> Created or Inflight
         inflight --> succeeded: get_payment Success + SHA-256(preimage) == hash
         unknown_outcome --> succeeded: Reconciler recovers preimage via original payment_hash
-        inflight --> failed: get_payment Failed -> release reservation
-        unknown_outcome --> failed: get_payment Failed or expired-lease not found
+        inflight --> failed: Confirmed get_payment Failed -> release reservation
+        unknown_outcome --> failed: Confirmed get_payment Failed -> release reservation
         failed --> pending: Same pass retries reserveClaim() [fee_reconciled=1, reserved=0]
         succeeded --> [*]: Terminal for payout (never double-paid)
     }
@@ -183,10 +183,10 @@ All Fiber RPC rules are pinned against `nervosnetwork/fiber` tag `v0.10.1` (see 
 
 | Failure Scenario | System Action | Invariant Preserved |
 | :--- | :--- | :--- |
-| **Seller Gallery (`:4020`) stopped after staging** | `/seller` renders `GalleryOfflineView` and auto-probes every 10s; Sponsor API + Seller `fnn` settle claims and decrypt masters uninterrupted. | Offline photographer UI never blocks runner claims. |
-| **`send_payment` HTTP timeout / network drop** | `ClaimDispatcher` marks `payout_status = 'unknown_outcome'`, keeping `reserved_active_shannons` locked. Periodic `ClaimReconciler` (5s) queries `get_payment(originalPaymentHash)`. | Zero double payment; zero leaked cap. |
+| **Seller Gallery (`:4020`) stopped after staging (gallery outage)** | `/seller` renders `GalleryOfflineView` and auto-probes every 10s; Sponsor API + both Fiber nodes remain online to settle claims and decrypt masters uninterrupted. | Gallery outage never blocks runner claims (not an offline payment). |
+| **`send_payment` HTTP timeout / network drop** | `ClaimDispatcher` marks `payout_status = 'unknown_outcome'`, keeping `reserved_active_shannons` locked for operator review. Periodic `ClaimReconciler` (5s) queries `get_payment(originalPaymentHash)`. | Zero double payment; zero premature cap release. |
 | **Duplicate `payment_hash` RPC error on `send_payment`** | `isDuplicatePaymentError(err)` triggers `reconciler.reconcileClaim(claim)` via `get_payment(payment_hash)` instead of failing or retrying blindly. | Recovers `Success` preimage or resumes polling `Inflight`. |
-| **Sponsor API or Sponsor `fnn` process crash mid-claim** | On restart, `ClaimReconciler.start()` sweeps `inflight`, `unknown_outcome`, and expired-lease `dispatching` rows. `fnn v0.10.1` hydrates `Attempt.preimage` from RocksDB on `get_payment`. | Preimage recovered across restarts; invoice expiry is **never** re-checked on already-paid hashes. |
+| **Sponsor API or Sponsor `fnn` process crash / expired dispatch lease** | On restart or lease expiry, `ClaimReconciler` sweeps `inflight`, `unknown_outcome`, and expired-lease `dispatching` rows via `get_payment(originalHash)`. If Fiber reports `not found`, the claim moves to `unknown_outcome` (reservation held for operator review, never freed early). `fnn v0.10.1` hydrates `Attempt.preimage` from RocksDB on `Success`. | Preimage recovered across restarts; late settlement never overspends the sponsor-side cap. |
 | **Non-duplicate `send_payment` RPC rejection** | Dispatcher confirms via one `get_payment` call; only releases reservation (`failClaimAndRelease`) if Fiber confirms `"Payment session not found"`. Otherwise holds in `unknown_outcome`. | Never releases funds while an HTLC might still be live. |
 | **Encrypted blob corrupted or missing after settlement** | Post-settlement `verifySettledClaimBlob` or `GET /api/claim/download` sets `delivery_status = 'needs_repair'` (`503 DELIVERY_NEEDS_REPAIR`) while leaving `payout_status = 'succeeded'`. Seller runs repair with sealed original preimage. | Zero second charge; runner automatically unblocks via SSE. |
 | **Concurrent race for final sponsor budget slot** | SQLite `BEGIN IMMEDIATE` serializes `reserveClaim()`; winner reserves `price + maxFee`; loser gets `409 CAP_REACHED` before any Fiber RPC is issued. | `reserved_shannons + spent_shannons <= cap_shannons` never violated. |

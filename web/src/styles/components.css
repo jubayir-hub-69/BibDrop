@@ -1107,6 +1107,32 @@ dialog.modal::backdrop {
   color: var(--text-muted);
 }
 
+.hosted-preview-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.hosted-preview-copy {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  line-height: 1.55;
+  max-width: 68ch;
+  margin: 0;
+}
+
+.hosted-preview-copy strong {
+  color: var(--text-primary);
+}
+
 .hero-title {
   font-size: var(--text-3xl);
   font-weight: 700;

@@ -299,31 +299,22 @@ export class ClaimReconciler {
       }
 
       if (isPaymentNotFoundError(err)) {
-        if (isExpiredDispatching) {
-          this.logger.warn('Expired-lease dispatching claim not found on Fiber node; releasing reservation', {
-            claimId: claim.id,
-            paymentHash: claim.paymentHash,
-          });
-          const res = this.safeFailAndRelease(
-            claim.id,
-            'Dispatch lease expired and payment session was not found on Fiber node',
-          );
-          if (res.transitioned) {
-            this.totalRecovered += 1;
-          }
-          return { claim: res.claim ?? claim, outcome: 'failed' };
-        }
-
-        if (claim.payoutStatus === 'dispatching') {
+        if (claim.payoutStatus === 'dispatching' && !isExpiredDispatching) {
           // Active lease held by a live worker; do not disturb it.
           return { claim, outcome: 'unchanged' };
         }
 
-        const reason = 'Payment session not found on Fiber node during reconciliation; holding reservation for operator inspection';
+        // Lease expiry is an application timer, not proof that an already-dispatched payment
+        // will never settle on Fiber. Hold the reservation in `unknown_outcome` for operator
+        // review and keep reconciling strictly by the original payment hash (never resend).
+        const reason = isExpiredDispatching
+          ? 'Dispatch lease expired and payment session was not found on Fiber node; holding reservation for operator review (reconciling by original payment hash only)'
+          : 'Payment session not found on Fiber node during reconciliation; holding reservation for operator review';
         this.logger.warn(reason, {
           claimId: claim.id,
           paymentHash: claim.paymentHash,
           payoutStatus: claim.payoutStatus,
+          expiredDispatchLease: isExpiredDispatching,
         });
         const updated = this.safeMarkUnknownOutcome(claim.id, reason) ?? claim;
         return { claim: updated, outcome: 'unknown' };

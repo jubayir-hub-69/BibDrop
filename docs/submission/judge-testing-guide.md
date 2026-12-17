@@ -1,31 +1,52 @@
 # BibDrop — Judge Testing Guide
 
 > **CKBoost Mapping:** **Quest 3.3 (`Hosted demo (or interface) and testing instructions`)**  
-> **Honest Architecture Note:** BibDrop contains **zero mocked or simulated payment modes** in production code (`api/src/`, `seller/src/`, `web/src/`). Because there is **no shared public Fiber LSP** for this hackathon, live Fiber `v0.10.1` testnet payments run on self-hosted Sponsor and Seller `fnn` nodes (either on our own server or locally via Option B below).
+> **What BibDrop Guarantees:** Fiber pays the photographer and releases the secret needed to unlock the selected photo. If the file needs repair after payment, the sponsor isn't charged again for that claim. Budget caps are **sponsor-side policy** (not an on-chain escrow), and stopping the photographer gallery (`:4020`) tests a **gallery outage** (not an offline payment—the Sponsor API and both Fiber nodes stay online).  
+> **Honest Architecture Note:** BibDrop contains **zero mocked or simulated payment modes** in production code (`api/src/`, `seller/src/`, `web/src/`). Because there is **no shared public Fiber LSP** for this hackathon, live Fiber `v0.10.1` testnet payments run on self-hosted Sponsor and Seller `fnn` nodes.
 
-Choose the verification path that matches your available time:
-- **Option A (~2 min):** Inspect the hosted product interface immediately.
-- **Option B (~10–15 min):** Run the complete live CKB Pudge testnet flow locally from a clean checkout with two native Fiber `v0.10.1` nodes.
-- **Option C (~1 min):** Run the full automated typecheck, build, crypto, scale, and invariant test suite offline (no faucet tokens required).
+Start with the two quickest verification paths below, then optionally reproduce locally or offline:
+
+- **Path 1 — Watch the Live Testnet Proof (~90 sec):** See a real CKB Pudge testnet Fiber settlement end-to-end.
+- **Path 2 — Explore the Hosted Interface (~2 min):** Inspect the public Vercel app (`https://bibdrop.vercel.app`) signed out, including `/docs` protocol diagrams and clickable Pudge Testnet TX explorer links.
+- **Path 3 — Reproduce Locally on CKB Pudge Testnet (~10–15 min):** Optional full two-node `fnn v0.10.1` run from a clean checkout.
+- **Path 4 — Offline Automated Verification Suite (~1 min):** Run all `131` typecheck, build, crypto, scale, and recovery tests with zero faucet tokens.
 
 ---
 
-## Option A — Hosted Interface Quick Inspection (~2 Minutes)
+## Path 1 — Watch the Live Testnet Proof (90-Second Video)
 
-- **Hosted URL (Public, No Auth Wall):** `https://bibdrop.vercel.app`
+- **Demo Video Link:** *Submitted in CKBoost Quest 3.2 (verify signed-out playback from start to finish; filming runbook in [demo-script-90s.md](./demo-script-90s.md)).*
+- **On-Chain Pudge Testnet Channel Funding Proof (`500 tCKB`, block `0x1654601`, committed):**  
+  `https://pudge.explorer.nervos.org/transaction/0x2c4fb67421372a0a92298cf9b85bfdd8d3d162a818f8ba0e6f5daa806c02fd5e`
+- **What the live walkthrough demonstrates:**
+  1. Event created under a `2.002 tCKB` sponsor-side budget cap with 6 staged encrypted photos.
+  2. Only the photographer's gallery (`:4020`) is stopped (Sponsor API and both `fnn v0.10.1` nodes stay online).
+  3. Runner #1 redeems a private pass without a wallet, unlocks via real Fiber settlement, views matching masked payer/seller receipts (invoice marked `Paid`), downloads the EXIF-free master, and refreshes to re-download free while Seller `Paid` stays at `1`.
+  4. Runner #2 claims the final slot and Runner #3 is blocked cleanly at the sponsor-side cap (`409 CAP_REACHED`, zero payment).
+
+---
+
+## Path 2 — Explore the Hosted Interface (`https://bibdrop.vercel.app`)
+
+- **Hosted URL (Public, No Login Wall):** `https://bibdrop.vercel.app`
 - **Source Repository (Public):** `https://github.com/jubayir-hub-69/BibDrop`
-- **Deployment Mode (Honest Disclosure):** Static frontend interface hosted publicly on Vercel (`web/` root directory, Vite SPA with `web/vercel.json` security headers and `/api/*` passthrough exclusion). Because there is **no shared public Fiber LSP** for this hackathon, live CKB Pudge testnet Fiber settlements run via our two self-hosted native `fnn v0.10.1` nodes (shown live in the 90-second demo video and reproducible locally in Option B). Both the top service pills and the page footer dynamically probe `/api/health` and honestly report `API Offline (Connect Backend or Run Locally)` when no backend is attached.
-- **Connecting a Live Self-Hosted Backend (VPS or Named Cloudflare Tunnel):** To attach a live self-hosted Sponsor API + `fnn` node while keeping `HttpOnly; SameSite=Lax` cookies first-party on `https://bibdrop.vercel.app`, add a reverse-proxy rewrite in `web/vercel.json` above the SPA fallback (`{ "source": "/api/:path*", "destination": "https://<your-sponsor-api-host>/api/:path*" }`) or set `VITE_SPONSOR_API_URL` / `VITE_SELLER_GALLERY_URL` in Vercel Project Settings.
+- **Deployment Mode (Honest Disclosure):** Static frontend hosted on Vercel (`web/` root directory, Vite SPA). No public Fiber node is attached to Vercel, so both header pills and the footer honestly display `API Offline (Connect Backend or Run Locally)`.
 
-What to inspect on the hosted interface:
-1. **`/` (Overview):** Live service probes for Sponsor API (`/api/health`) and stoppable Seller Gallery (`/api/gallery/health`), 3-step protocol summary, and Light / System / Dark theme toggle in the header.
-2. **`/claim` (Runner Portal):** Wallet-free pass redemption entry (accepts pasted `/claim#<token>` URLs, bare pass tokens, or camera QR scan). Opening a link with `#<token>` immediately scrubs the URL fragment via `history.replaceState` before exchanging it for an `HttpOnly` cookie.
-3. **`/sponsor` (Sponsor Console):** Operator sign-in gate, hard `tCKB` budget cap meter (`Spent / Reserved / Available`), live Sponsor Fiber node & reconciler card, and 5 server-paginated tabs (`Claims` with separate `Payout Result` and `File Delivery` columns, `Passes & QR` with 1–2,000 batch minting & batched printable QR sheets, `Photographers & Offers`, `Repair Queue`, `Ledger & Audit` with CSV export).
-4. **`/seller` (Seller Gallery):** Demonstrates graceful resilience when the photographer's local `:4020` service is stopped (**Photographer Gallery Offline** banner explaining that already-staged offers remain claimable via Fiber).
+### What a Signed-Out Visitor Can Inspect Immediately (No Backend Needed)
+
+| Route | What You Can Inspect Signed Out | Requires Connected Backend? |
+| :--- | :--- | :--- |
+| **`/` (Overview)** | Live `/api/health` & `/api/gallery/health` status disclosure, hosted-preview guide banner, 3-step protocol summary, Light / System / Dark theme toggle, and responsive layout (mobile/tablet/desktop). | Only for green `Online` badges |
+| **`/docs` (Docs)** | Interactive inline-SVG HTLC preimage unlock diagram (phase tabs + Pause/Play animation), HKDF/AES-GCM crypto pipeline, decoupled payout/delivery state machine, scale/security invariants, and clickable `pudge.explorer.nervos.org` TX proofs. | No — 100% inspectable signed out |
+| **`/claim` (Runner Claim)** | Wallet-free private pass entry card, `#<token>` URL-fragment scrubbing UX, and clean offline handling without noisy errors. | Yes — live pass exchange, SSE unlock & download |
+| **`/sponsor` (Sponsor Console)** | Operator sign-in gate (`HttpOnly` cookie session, CSRF-protected mutations). | Yes — live event cap, QR batch minting, ledger CSV & reconciler |
+| **`/seller` (Seller Gallery)** | **Photographer Gallery Offline** resilience view (`Last probe: Local seller gallery not connected on :4020`) with local startup commands explaining why staged offers remain claimable during a gallery outage. | Yes — live local `:4020` photo packing, invoice polling & repair |
+
+*(Optional: to attach a self-hosted Sponsor API + `fnn` node to Vercel while keeping `HttpOnly; SameSite=Lax` cookies first-party, add a `/api/:path*` rewrite in `web/vercel.json` above the SPA fallback or set `VITE_SPONSOR_API_URL` / `VITE_SELLER_GALLERY_URL`.)*
 
 ---
 
-## Option B — Full Live CKB Pudge Testnet Verification (~10–15 Minutes)
+## Path 3 — Reproduce Locally on CKB Pudge Testnet (~10–15 Minutes)
 
 Runs real Nervos Fiber `v0.10.1` nodes on **CKB Pudge testnet (`Fibt`, `sha256` invoices)** with zero Docker or WSL required (supports Windows `x64`, Linux `x64`/`arm64`, macOS `arm64`/`x64`; requires **Node.js `22+`**, tested on Node `24`).
 
@@ -128,7 +149,7 @@ npm run fiber:stop
 
 ---
 
-## Option C — Offline Automated Verification Suite (~1 Minute, No Faucet Needed)
+## Path 4 — Offline Automated Verification Suite (~1 Minute, No Faucet Needed)
 
 Runs TypeScript typechecking, full production builds across all 4 workspaces (`@bibdrop/shared`, `@bibdrop/api`, `@bibdrop/seller`, `@bibdrop/web`), and the automated Vitest test suites:
 

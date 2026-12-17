@@ -1515,6 +1515,18 @@ describe('BibDrop Phase 4 Production Scale, Invariants & Recovery Suite', () => 
     });
     const adminCookie2 = await loginAdmin(sponsor2.server.app);
 
+    // Runner refresh/retry after restart while claim is `unknown_outcome` must NOT send a second payment
+    const retryAfterRestart = await sponsor2.server.app.inject({
+      method: 'POST',
+      url: '/api/claim',
+      headers: { cookie: cookie4001, origin: ORIGIN },
+      payload: { offerId: 'off_crash_4001' },
+    });
+    expect(retryAfterRestart.statusCode).toBe(202);
+    expect(retryAfterRestart.json().claim.payoutStatus).toBe('unknown_outcome');
+    await sponsor2.server.dispatcher.drain();
+    expect(fiberHarness.sendPaymentCount).toBe(1);
+
     // Run reconciler on fresh instance -> recovers via get_payment(originalHash) with ZERO second send_payment!
     const recRes = await sponsor2.server.app.inject({
       method: 'POST',

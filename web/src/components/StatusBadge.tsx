@@ -11,7 +11,7 @@ const STATUS_MAP: Record<string, StatusSpec> = {
   pending: { label: 'Pending', tone: 'warning', pulse: true },
   dispatching: { label: 'Dispatching', tone: 'info', pulse: true },
   inflight: { label: 'In Flight', tone: 'info', pulse: true },
-  unknown_outcome: { label: 'Reconciling', tone: 'warning', pulse: true },
+  unknown_outcome: { label: 'Needs Review', tone: 'warning', pulse: true },
   succeeded: { label: 'Paid', tone: 'success' },
   failed: { label: 'Failed', tone: 'danger' },
 

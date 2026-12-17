@@ -2,7 +2,7 @@
   "name": "bibdrop",
   "version": "0.1.0",
   "private": true,
-  "description": "BibDrop — Sponsor-funded race photo delivery unlocked atomically via Nervos Fiber Network payments.",
+  "description": "BibDrop — Sponsor-funded race photo delivery: Fiber pays the photographer and releases the secret that unlocks the selected photo.",
   "engines": {
     "node": ">=22.0.0",
     "npm": ">=10.0.0"

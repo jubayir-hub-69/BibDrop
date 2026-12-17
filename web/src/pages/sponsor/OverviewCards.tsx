@@ -133,9 +133,12 @@ export function BudgetOverviewCard({
           <div className="sponsor-mini-stat">
             <span className="sponsor-mini-label">In-Flight</span>
             <span className="sponsor-mini-value">{inFlightCount.toLocaleString()}</span>
-            <span className="sponsor-mini-sub">
+            <span
+              className="sponsor-mini-sub"
+              style={claims.unknownOutcome > 0 ? { color: 'var(--warning)', fontWeight: 600 } : undefined}
+            >
               {claims.unknownOutcome > 0
-                ? `${claims.unknownOutcome} reconciling`
+                ? `${claims.unknownOutcome} needs review (held)`
                 : `${claims.pending} queued`}
             </span>
           </div>

@@ -2,6 +2,7 @@ import {
   ArrowRight,
   BookOpen,
   Camera,
+  ExternalLink,
   KeyRound,
   RefreshCw,
   ShieldCheck,
@@ -38,9 +39,9 @@ const FLOW_STEPS = [
   },
   {
     num: '03',
-    title: 'Atomic Fiber Unlock & Download',
+    title: 'Fiber Settlement & Photo Unlock',
     description:
-      'The Sponsor API reserves budget against the event cap and pays the photographer over Fiber. The revealed HTLC preimage decrypts the full-resolution master immediately.',
+      "The Sponsor API reserves budget against the sponsor-side cap. Fiber pays the photographer and releases the secret needed to unlock the selected photo. If the file needs repair after payment, the sponsor isn't charged again for that claim.",
   },
 ] as const;
 
@@ -211,15 +212,42 @@ export function HomePage() {
           </button>
         </div>
 
+        {sponsorProbe.state === 'offline' ? (
+          <div className="hosted-preview-bar" role="note">
+            <p className="hosted-preview-copy">
+              <strong>Hosted Frontend Interface:</strong> No public Fiber node is attached to this
+              static deployment. Inspect the interactive protocol walkthrough and verified CKB Pudge
+              testnet TX proofs in <strong>Docs</strong>, or reproduce live settlements locally from
+              GitHub.
+            </p>
+            <div className="cluster-sm">
+              <Link to="/docs" className="btn btn-secondary btn-sm">
+                <BookOpen size={14} aria-hidden="true" />
+                <span>Docs &amp; Testnet Proof</span>
+              </Link>
+              <a
+                href="https://github.com/jubayir-hub-69/BibDrop"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-ghost btn-sm"
+              >
+                <span>GitHub</span>
+                <ExternalLink size={13} aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+        ) : null}
+
         <h1 className="hero-title">
           Race-day photos, unlocked at{' '}
           <span className="hero-title-accent">finish-line speed.</span>
         </h1>
 
         <p className="hero-lead">
-          BibDrop lets race sponsors fund runners&rsquo; finish-line photos with zero wallets or
-          crypto UX. Each photo stays encrypted until a real Nervos Fiber Network payment settles
-          and reveals the cryptographic preimage that unlocks the full-resolution master.
+          BibDrop lets race sponsors fund runners&rsquo; finish-line photos under a sponsor-side
+          budget cap with zero wallets or crypto UX. Fiber pays the photographer and releases the
+          secret needed to unlock the selected photo. If the file needs repair after payment, the
+          sponsor isn&rsquo;t charged again for that claim.
         </p>
 
         <div className="cluster">

@@ -99,7 +99,24 @@ export function ClaimDetailModal({
             </div>
           </div>
 
-          {claim.fiberFailedError ? (
+          {claim.payoutStatus === 'unknown_outcome' ? (
+            <div className="callout callout-warning" role="alert">
+              <AlertTriangle
+                size={17}
+                style={{ color: 'var(--warning)', flexShrink: 0, marginTop: 2 }}
+                aria-hidden="true"
+              />
+              <div className="stack-sm" style={{ gap: 2 }}>
+                <strong style={{ fontSize: 'var(--text-sm)' }}>
+                  Operator Review Required (Reservation Held)
+                </strong>
+                <span className="text-xs">
+                  {claim.fiberFailedError ??
+                    'Payment outcome is currently ambiguous. Sponsor budget stays reserved while reconciling strictly by the original payment hash — no second payment will be sent.'}
+                </span>
+              </div>
+            </div>
+          ) : claim.fiberFailedError ? (
             <div className="callout callout-danger" role="alert">
               <AlertCircle
                 size={17}
@@ -377,7 +394,7 @@ export function ClaimsTab({
             <option value="pending">Pending</option>
             <option value="dispatching">Dispatching</option>
             <option value="inflight">In Flight</option>
-            <option value="unknown_outcome">Reconciling (Unknown)</option>
+            <option value="unknown_outcome">Needs Review (Held)</option>
             <option value="failed">Failed</option>
           </select>
 

@@ -106,7 +106,7 @@ const INVARIANTS = [
   {
     icon: RefreshCw,
     title: 'Crash & Timeout Recovery',
-    body: 'payment_hash is persisted before send_payment. Ambiguous network timeouts move claims to unknown_outcome while holding the reservation and reconcile solely via get_payment(originalHash) — never blindly resending.',
+    body: 'payment_hash is persisted before send_payment. Ambiguous network timeouts or expired dispatch leases move claims to unknown_outcome while holding the reservation for operator review, reconciling solely via get_payment(originalHash) — never blindly resending or freeing budget early.',
   },
   {
     icon: Lock,
@@ -180,9 +180,12 @@ export function DocsPage() {
         </h1>
 
         <p className="docs-hero-lead">
-          BibDrop separates custody, payment settlement, and file delivery across three parties so
-          runners claim finish-line photos without a wallet, sponsors enforce an exact hard budget
-          cap, and photographers stay paid even when their own gallery server is turned off.
+          BibDrop separates custody, payment settlement, and file delivery across three parties
+          under a sponsor-side budget cap (not an on-chain escrow). Fiber pays the photographer and
+          releases the secret needed to unlock the selected photo. If the file needs repair after
+          payment, the sponsor isn&rsquo;t charged again for that claim. Stopping the
+          photographer&rsquo;s gallery (:4020) is a gallery outage, not an offline payment — the
+          Sponsor API and both Fiber nodes stay online.
         </p>
 
         <div className="docs-disclosure-bar" role="status">
@@ -294,9 +297,10 @@ export function DocsPage() {
               <li className="docs-role-row">
                 <span className="docs-role-label">Workflow</span>
                 <span className="docs-role-value">
-                  Funds a Fiber channel, configures a hard per-event <code className="mono">tCKB</code>{' '}
-                  cap, registers photographers by pubkey, batch-mints 1–2,000 QR passes, and audits
-                  payout vs. delivery status separately.
+                  Funds a Fiber channel, configures a sponsor-side per-event{' '}
+                  <code className="mono">tCKB</code> cap (policy in SQLite WAL, not on-chain
+                  escrow), registers photographers by pubkey, batch-mints 1–2,000 QR passes, and
+                  audits payout vs. delivery status separately.
                 </span>
               </li>
               <li className="docs-role-row">
@@ -350,10 +354,11 @@ export function DocsPage() {
                 </span>
               </li>
               <li className="docs-role-row">
-                <span className="docs-role-label">Never Needs Online at Claim Time</span>
+                <span className="docs-role-label">Gallery Outage Boundary</span>
                 <span className="docs-role-value">
-                  A live storefront checkout server — only the lightweight Fiber node stays online
-                  to fulfill HTLCs.
+                  A live storefront checkout server is not required at claim time — only the Seller
+                  Fiber node (<code className="mono">:8229</code>) and Sponsor services stay online
+                  (this is a gallery outage, not an offline payment).
                 </span>
               </li>
             </ul>
@@ -463,10 +468,10 @@ key  = HKDF-SHA256(IKM, salt, info, 32B) -> AES-256-GCM(12B IV, 16B tag)`}</pre>
                 <span className="docs-state-pill docs-state-pill-danger">failed (cap released)</span>
               </div>
               <p className="text-xs text-secondary" style={{ marginTop: 6, lineHeight: 1.5 }}>
-                Transport timeouts hold the budget reservation in{' '}
-                <code className="mono">unknown_outcome</code> and poll{' '}
-                <code className="mono">get_payment(originalHash)</code>. Fees reconcile once on{' '}
-                <code className="mono">Success</code> with automatic unused-fee refund.
+                Transport timeouts and expired dispatch leases hold the budget reservation in{' '}
+                <code className="mono">unknown_outcome</code> (operator review) and poll strictly by{' '}
+                <code className="mono">get_payment(originalHash)</code>. Budget is released only on
+                definitive Fiber failure; fees reconcile once on <code className="mono">Success</code>.
               </p>
             </div>
 

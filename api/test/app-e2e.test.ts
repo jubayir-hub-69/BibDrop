@@ -1879,7 +1879,7 @@ describe('BibDrop Sponsor API E2E', () => {
     expect(h.logs.join('\n')).not.toContain(apiKey);
   }, 30_000);
 
-  it('13. covers SSE live claim updates, admin lifecycle (patch/revoke/reissue/setPassOffers/offers/claims/ledger/preview), and reconciler edge cases (expired lease not-found vs inflight not-found & RPC pre-admission rejection)', async () => {
+  it('13. covers SSE live claim updates, admin lifecycle (patch/revoke/reissue/setPassOffers/offers/claims/ledger/preview), and reconciler safety (expired lease/inflight not-found holds unknown_outcome & cap, late Success settles once, definitive Failed releases)', async () => {
     let nowMs = 1_797_600_000_000;
     const h = await createTestHarness({ clock: () => nowMs });
     const adminCookie = await loginAdmin(h);
@@ -2029,15 +2029,45 @@ describe('BibDrop Sponsor API E2E', () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(h.server.eventBus.subscriberCount()).toBe(0);
 
-    // Verify reconciler expired-lease dispatching not-found releases reservation,
-    // while inflight not-found stays unknown_outcome (never blindly releases!).
+    // Verify reconciler NEVER releases reserved budget on an expired dispatch lease +
+    // single "payment not found" response (lease expiry is an application timer, not proof
+    // Fiber will never settle). Reservation stays held in `unknown_outcome` for operator review,
+    // blocks another pass from overspending the cap, and settles once if Fiber later reports
+    // Success on the original payment hash without sending a second payment.
+    const inv3 = fiberStub.registerInvoice({ timestampMs: nowMs, expirySeconds: 7200 });
+    const stage3 = await stageOfferHttp(
+      h,
+      apiKey,
+      makeOfferPayload({
+        eventId: 'evt_demo',
+        offerId: 'off_sse_3',
+        photographerId: 'ph_1',
+        bibNumber: '3003',
+        photoCode: '3003-a',
+        invoiceRec: inv3,
+      }),
+    );
+    expect(stage3.statusCode).toBe(201);
+
     const batch2 = await h.server.app.inject({
       method: 'POST',
       url: '/api/admin/events/evt_demo/passes/batch',
       headers: { cookie: adminCookie, origin: ORIGIN },
-      payload: { passes: [{ bibNumber: '3002', offerIds: ['off_sse_2'] }] },
+      payload: {
+        passes: [
+          { bibNumber: '3002', offerIds: ['off_sse_2'] },
+          { bibNumber: '3003', offerIds: ['off_sse_3'] },
+        ],
+      },
     });
     const pass2Id = batch2.json().passes[0].id as string;
+    const pass3Id = batch2.json().passes[1].id as string;
+
+    // Tighten event cap to exactly 2 claims total (inv1 already spent 1 tCKB; 1 slot left)
+    // so we prove holding the reservation blocks pass3 (with its own distinct offer) on CAP_REACHED.
+    const preCapSummary = h.repo.getEventSummary('evt_demo');
+    const twoClaimCap = preCapSummary.event.spentShannons + ONE_CKB + MAX_FEE;
+    h.repo.updateEvent('evt_demo', { capShannons: twoClaimCap, nowMs });
 
     const reserved = h.repo.reserveClaim({
       eventId: 'evt_demo',
@@ -2055,29 +2085,87 @@ describe('BibDrop Sponsor API E2E', () => {
     expect(leased).toHaveLength(1);
     expect(leased[0]!.id).toBe(reserved.claim.id);
 
-    // Advance clock past lease expiry; Fiber has NO session for inv2 -> expired dispatching releases cleanly
+    const sendCallsBeforeExpiredSweep = fiberStub.sendPaymentCount;
+
+    // Advance clock past lease expiry; Fiber has NO session yet -> MUST hold in `unknown_outcome`, NOT release!
     nowMs += 5000;
     await h.server.reconciler.runOnce();
     const afterExpired = h.repo.getClaimById(reserved.claim.id)!;
-    expect(afterExpired.payoutStatus).toBe('failed');
-    expect(afterExpired.reservedActiveShannons).toBe(0n);
+    expect(afterExpired.payoutStatus).toBe('unknown_outcome');
+    expect(afterExpired.reservedActiveShannons).toBe(ONE_CKB + MAX_FEE);
+    expect(afterExpired.fiberFailedError).toContain('holding reservation for operator review');
+    expect(fiberStub.sendPaymentCount).toBe(sendCallsBeforeExpiredSweep);
+    expect(h.server.reconciler.getStats().lastError).toContain('holding reservation for operator review');
+    expect(h.repo.getEventSummary('evt_demo').reconciliationInvariantOk).toBe(true);
 
-    // Re-reserve same offer, move to inflight, then run reconciler when Fiber returns "not found" -> stays unknown_outcome!
-    const reReserved = h.repo.reserveClaim({
+    // Another pass with a distinct offer racing for the last slot MUST be blocked specifically by the sponsor cap!
+    expect(() =>
+      h.repo.reserveClaim({
+        eventId: 'evt_demo',
+        passId: pass3Id,
+        offerId: 'off_sse_3',
+        minInvoiceRemainingSeconds: 60,
+        nowMs,
+      }),
+    ).toThrow(/Sponsor event budget cap reached/i);
+
+    // Simulate late settlement arriving on Fiber for the ORIGINAL payment hash (no second send_payment!)
+    fiberStub.seedPayment({
+      payment_hash: inv2.paymentHash,
+      payment_preimage: inv2.preimageHex,
+      status: 'Success',
+      fee: '0x0',
+      failed_error: null,
+      created_at: bigintToHexQuantity(BigInt(nowMs)),
+      last_updated_at: bigintToHexQuantity(BigInt(nowMs)),
+      custom_records: null,
+    });
+
+    await h.server.reconciler.runOnce();
+    const afterLateSettlement = h.repo.getClaimById(reserved.claim.id)!;
+    expect(afterLateSettlement.payoutStatus).toBe('succeeded');
+    expect(afterLateSettlement.deliveryStatus).toBe('unlocked');
+    expect(afterLateSettlement.reservedActiveShannons).toBe(0n);
+    expect(afterLateSettlement.feeReconciled).toBe(true);
+    expect(fiberStub.sendPaymentCount).toBe(sendCallsBeforeExpiredSweep);
+    expect(h.repo.getEventSummary('evt_demo').reconciliationInvariantOk).toBe(true);
+
+    // Now test inflight not-found -> holds `unknown_outcome`, then definitive `Failed` -> releases budget cleanly.
+    h.repo.updateEvent('evt_demo', {
+      capShannons: h.repo.getEventSummary('evt_demo').event.spentShannons + ONE_CKB + MAX_FEE,
+      nowMs,
+    });
+    const reserved3 = h.repo.reserveClaim({
       eventId: 'evt_demo',
-      passId: pass2Id,
-      offerId: 'off_sse_2',
+      passId: pass3Id,
+      offerId: 'off_sse_3',
       minInvoiceRemainingSeconds: 60,
       nowMs,
     });
     h.repo.claimNextForDispatch({ workerId: 'w2', limit: 1, leaseMs: 1000, nowMs });
-    h.repo.markClaimInflight(reReserved.claim.id, nowMs);
+    h.repo.markClaimInflight(reserved3.claim.id, nowMs);
     await h.server.reconciler.runOnce();
-    const afterInflightMissing = h.repo.getClaimById(reReserved.claim.id)!;
+    const afterInflightMissing = h.repo.getClaimById(reserved3.claim.id)!;
     expect(afterInflightMissing.payoutStatus).toBe('unknown_outcome');
     expect(afterInflightMissing.reservedActiveShannons).toBe(ONE_CKB + MAX_FEE);
-    // Verify critical/unknown sweep error is preserved in reconciler stats (not clobbered to null)
     expect(h.server.reconciler.getStats().lastError).toContain('Payment session not found');
+
+    // Definitive Fiber `Failed` releases reservation cleanly
+    fiberStub.seedPayment({
+      payment_hash: inv3.paymentHash,
+      payment_preimage: null,
+      status: 'Failed',
+      fee: '0x0',
+      failed_error: 'No route to destination',
+      created_at: bigintToHexQuantity(BigInt(nowMs)),
+      last_updated_at: bigintToHexQuantity(BigInt(nowMs)),
+      custom_records: null,
+    });
+    await h.server.reconciler.runOnce();
+    const afterConfirmedFail = h.repo.getClaimById(reserved3.claim.id)!;
+    expect(afterConfirmedFail.payoutStatus).toBe('failed');
+    expect(afterConfirmedFail.reservedActiveShannons).toBe(0n);
+    expect(afterConfirmedFail.feeReconciled).toBe(true);
     expect(h.repo.getEventSummary('evt_demo').reconciliationInvariantOk).toBe(true);
 
     // Delete pass session & admin logout

@@ -27,9 +27,9 @@
 - **Verified Talking Points (rewrite in your own voice):**
   - BibDrop is a sponsor-funded race photo delivery app for local road races (5K, 10K, half-marathons) powered by Nervos Fiber Network.
   - **Three user workflows:**
-    1. **Race sponsors / organizers (`/sponsor`):** Set a hard per-event `tCKB` budget cap (e.g., `2.002 tCKB` for two `1 tCKB` photos plus `0.001 tCKB` max fee each), onboard independent photographers by Fiber pubkey, batch-mint 1–2,000 printable QR runner passes, and export a double-entry audit ledger CSV.
-    2. **Independent race photographers (`/seller` + CLI):** Strip EXIF/GPS locally, encrypt each full-resolution master under a real `sha256` Fiber invoice preimage, and upload only ciphertext plus a watermarked preview—then close their gallery server while still getting paid atomically on each unlock.
-    3. **Runners (`/claim`):** Scan their private bib QR pass (no wallet, no crypto, no signup), pick their favorite finish-line shot, trigger instant sponsor settlement over Fiber, and download the decrypted full-resolution master—with unlimited free re-downloads.
+    1. **Race sponsors / organizers (`/sponsor`):** Set a sponsor-side per-event `tCKB` budget cap (SQLite WAL policy, not on-chain escrow; e.g., `2.002 tCKB` for two `1 tCKB` photos plus `0.001 tCKB` max fee each), onboard independent photographers by Fiber pubkey, batch-mint 1–2,000 printable QR runner passes, and export a double-entry audit ledger CSV.
+    2. **Independent race photographers (`/seller` + CLI):** Strip EXIF/GPS locally, encrypt each full-resolution master under a real `sha256` Fiber invoice preimage, and upload only ciphertext plus a watermarked preview—then close their gallery server (`:4020`) while their Fiber node stays online to settle claims during a gallery outage (not an offline payment).
+    3. **Runners (`/claim`):** Scan their private bib QR pass (no wallet, no crypto, no signup), pick their favorite finish-line shot, and download the decrypted full-resolution master once Fiber pays the photographer and releases the unlock secret—with unlimited free re-downloads and zero second charge if a damaged file ever requires repair.
 
 ### 2.4 `Problem or pain point` (`content`)
 - **Prompt:** What real-world problem are you solving? How real, painful, frequent, or costly is it, and how do people deal with it today?
@@ -95,8 +95,8 @@
   - Live `sha256` `Fibt` payment and atomic decryption verified across Sponsor `fnn.exe` restarts (`npm run fiber:prove -- --verify-restart`, `0` shannon direct-hop fee, `sha256_match: true`, Seller `get_invoice: Paid`).
   - End-to-end 3-pass / 2-payout (`2.002 tCKB` cap) live testnet run verified with Seller Gallery (`:4020`) stopped, free repeat downloads (`Paid` stays `1`), 3rd pass blocked (`409 CAP_REACHED`), and zero-second-charge disk-corruption repair (`503 DELIVERY_NEEDS_REPAIR` → `200`).
   - Automated scale & security suite (`131/131` tests): `batchCreatePasses(2000)` in `~35–42ms` in SQLite WAL, 120-way concurrent claim burst under bounded `MAX_CONCURRENT_PAYMENTS=8` (`reconciliationInvariantOk=true`), and static zero-mock/zero-XSS/zero-leak checks.
-- **Honest External User Validation Status:**
-  - `0` formal external race-director or photographer interviews were completed during the build sprint; post-hackathon validation begins immediately with a 30-second QR-to-download timed usability test with local 5K runners and pilot outreach to regional chip-timing operators and running clubs. *(Update with real interview notes before final CKBoost submission if completed prior to the deadline.)*
+- **Honest External Market Validation Status:**
+  - **Market hypothesis is currently unvalidated:** `0` formal external interviews with race directors, timing companies, photographers, or runners were completed during the build sprint. Post-hackathon validation starts by timing first-time 5K runners (`<30s` QR-to-download without help) and testing sponsor willingness to trial capped per-claim photo bonuses with regional timing operators. *(If you gather a real runner, photographer, or organizer observation before final submission, replace this line with that exact observation rather than leaving it unvalidated.)*
 
 ### 2.11 `User experience, onboarding and go-to-market` (`content`)
 - **Prompt:** How users discover, understand, and start using the product; onboarding steps, usability, and user acquisition plans.
@@ -124,8 +124,8 @@
   - Live Pudge Testnet Channel Funding TX (`500 tCKB`, block `0x1654601`): `https://pudge.explorer.nervos.org/transaction/0x2c4fb67421372a0a92298cf9b85bfdd8d3d162a818f8ba0e6f5daa806c02fd5e`
 - **Core Technical Summary:**
   - Uses real **`nervosnetwork/fiber` `v0.10.1`** native nodes (`Sponsor fnn :8227` ↔ `Seller fnn :8229`) on CKB Pudge testnet (`Fibt`) with explicit `hash_algorithm: "sha256"`.
-  - **Atomic payment-released decryption:** Seller encrypts the EXIF-stripped master with `HKDF-SHA256(payment_preimage || derivation_secret)` + `AES-256-GCM` + injective uint32 length-prefixed AAD (`bibdrop:v1:aad`, `eventId`, `offerId`, `photographerId`, `priceShannons`) and never sends `payment_preimage` to Sponsor. Sponsor only learns `payment_preimage` when Fiber settles the HTLC/TLC (`send_payment` → `get_payment`), verifies `SHA-256(preimage) === payment_hash`, seals it at rest (`claim:<id>`), and unlocks the master.
-  - **Resilience:** Decouples `payout_status` (`pending → dispatching → inflight ↔ unknown_outcome → succeeded | failed`) from `delivery_status` (`locked → unlocked → delivered | needs_repair`). Recovering via `get_payment(originalPaymentHash)` survives Sponsor API and `fnn` restarts with zero double-pay; corrupted blobs trigger seller repair with the sealed original preimage at zero second charge.
+  - **Payment-released decryption (separate from file delivery):** Seller encrypts the EXIF-stripped master with `HKDF-SHA256(payment_preimage || derivation_secret)` + `AES-256-GCM` + injective uint32 length-prefixed AAD (`bibdrop:v1:aad`, `eventId`, `offerId`, `photographerId`, `priceShannons`) and never sends `payment_preimage` to Sponsor. Fiber pays the photographer and releases the secret (`payment_preimage`) needed to unlock the selected photo; Sponsor verifies `SHA-256(preimage) === payment_hash`, seals it at rest (`claim:<id>`), and unlocks the master.
+  - **Resilience:** Decouples `payout_status` (`pending -> dispatching -> inflight <-> unknown_outcome -> succeeded | failed`) from `delivery_status` (`locked -> unlocked -> delivered | needs_repair`). Ambiguous timeouts or expired dispatch leases preserve the sponsor-side reservation in `unknown_outcome` (operator review) and reconcile strictly via `get_payment(originalPaymentHash)`—releasing only on confirmed Fiber failure, never sending a second payment, and repairing damaged blobs after payment with zero second charge.
 
 ### 2.14 `Technical implementation and roadmap` (`technical`)
 - **Prompt:** Current tech stack, CKB/Fiber tools/scripts/SDKs used, what already works, what is mocked/incomplete, and what you plan to build next.
@@ -165,7 +165,7 @@
 ### 3.1 `Project pitch` (`content`)
 - **Prompt:** In **2–3 sentences**, tell judges what you built, who it is for, and why they would use it.
 - **Draft Outline (rewrite in your own voice, keep strictly 2–3 sentences):**
-  - BibDrop is a sponsor-funded race photo delivery platform for local 5K–half-marathon organizers, sponsors, and independent photographers, built on Nervos Fiber Network. Photographers encrypt full-resolution finish-line photos under real `sha256` Fiber invoices and can turn off their own gallery server once staged, while runners scan a bib QR pass with zero wallet setup to unlock and re-download their photo for free. The sponsor enforces an exact hard budget cap in a double-entry ledger, paying photographers atomically only when a runner actually claims a photo—eliminating upfront buyout risk, checkout abandonment, and manual post-race reconciliation.
+  - BibDrop gives race runners a free finish-line photo without asking them to set up a wallet or hold crypto. The race sponsor sets a sponsor-side budget cap, and Fiber pays the photographer and releases the secret needed to unlock the selected photo—even if the photographer's gallery server is offline after staging (while the Sponsor API and both Fiber nodes remain online). Re-downloading the photo or repairing a damaged file after payment never charges the sponsor a second time.
 
 ### 3.2 `Demo video` (`content`)
 - **Prompt:** Openable external video link walking through **one complete user journey**, showing where Fiber is used and what the user sees/can do; explicitly call out any mocked steps.
@@ -180,7 +180,7 @@
   - **GitHub Repository URL (Public, Rule #4 Code Access):** `https://github.com/jubayir-hub-69/BibDrop`
   - **Detailed Judge Testing Guide Link:** `https://github.com/jubayir-hub-69/BibDrop/blob/main/docs/submission/judge-testing-guide.md`
   - **Pudge Testnet Channel Funding TX Proof:** `https://pudge.explorer.nervos.org/transaction/0x2c4fb67421372a0a92298cf9b85bfdd8d3d162a818f8ba0e6f5daa806c02fd5e`
-  - **Inline Summary for Judges:** `https://bibdrop.vercel.app` hosts the public frontend interface (honestly reporting `API Offline` in the header pills and footer because no shared public hackathon Fiber LSP exists). Follow Option B in `judge-testing-guide.md` (`npm ci; npm run build; npm run env:init; npm run fiber:install; npm run fiber:setup; npm run fiber:start`) to run real CKB Pudge testnet settlements locally, or Option C (`npm ci; npm run typecheck; npm run build; npm test`) to run all `131` automated tests offline in under 1 minute.
+  - **Inline Summary for Judges:** Start with Path 1 (90-second live CKB Pudge testnet video) and Path 2 (`https://bibdrop.vercel.app`, especially `/docs` for interactive protocol diagrams and clickable Pudge Testnet TX proofs inspectable signed out without a backend). Because no shared public hackathon Fiber LSP exists, live settlements run locally via Path 3 in `judge-testing-guide.md`, and all `131` automated tests run offline via Path 4 (`npm ci; npm run typecheck; npm run build; npm test`).
 
 ### 3.4 `What works now and what comes next` (`content`)
 - **Prompt:** What users can do today, any mocked/incomplete features or steps, what you would build/improve/validate next, and any significant changes or user-testing findings since Quest 2.
