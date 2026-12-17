@@ -1,0 +1,34 @@
+{
+  "name": "bibdrop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BibDrop — Sponsor-funded race photo delivery unlocked atomically via Nervos Fiber Network payments.",
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
+  "workspaces": [
+    "packages/shared",
+    "api",
+    "seller",
+    "web"
+  ],
+  "scripts": {
+    "build:shared": "npm run build -w @bibdrop/shared",
+    "build": "npm run build -w @bibdrop/shared && npm run build -w @bibdrop/api -w @bibdrop/seller -w @bibdrop/web --if-present",
+    "typecheck": "npm run build -w @bibdrop/shared && npm run typecheck --workspaces --if-present",
+    "test": "npm run build -w @bibdrop/shared && npm run test --workspaces --if-present",
+    "test:shared": "npm run test -w @bibdrop/shared",
+    "dev:shared": "npm run dev -w @bibdrop/shared",
+    "dev:api": "npm run dev -w @bibdrop/api",
+    "dev:seller": "npm run dev -w @bibdrop/seller",
+    "dev:web": "npm run dev -w @bibdrop/web",
+    "clean": "npm run clean --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

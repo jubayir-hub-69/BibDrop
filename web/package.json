@@ -1,0 +1,17 @@
+{
+  "name": "@bibdrop/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "BibDrop web interface (runner pass gallery, claim & download flow, sponsor admin console).",
+  "scripts": {
+    "dev": "node --input-type=commonjs -e \"console.error('@bibdrop/web: Vite frontend not scaffolded yet');process.exit(1)\"",
+    "build": "node --input-type=commonjs -e \"if(!require('node:fs').existsSync('src')){console.log('@bibdrop/web: no src/ yet, skipping build');process.exit(0);}console.error('@bibdrop/web: configure vite build in package.json');process.exit(1)\"",
+    "typecheck": "node --input-type=commonjs -e \"const fs=require('node:fs'),{execFileSync}=require('node:child_process');if(!fs.existsSync('src')){console.log('@bibdrop/web: no src/ yet, skipping typecheck');process.exit(0);}execFileSync(process.execPath,[require.resolve('typescript/bin/tsc'),'--noEmit','-p','tsconfig.json'],{stdio:'inherit'})\"",
+    "clean": "node --input-type=commonjs -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\""
+  },
+  "dependencies": {
+    "@bibdrop/shared": "0.1.0",
+    "zod": "^4.6.7"
+  }
+}

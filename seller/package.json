@@ -1,0 +1,22 @@
+{
+  "name": "@bibdrop/seller",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "BibDrop Photographer / Seller staging and Fiber invoice service.",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "node --input-type=commonjs -e \"const fs=require('node:fs'),{execFileSync}=require('node:child_process');if(!fs.existsSync('src')){console.log('@bibdrop/seller: no src/ yet, skipping build');process.exit(0);}execFileSync(process.execPath,[require.resolve('typescript/bin/tsc'),'-p','tsconfig.json'],{stdio:'inherit'})\"",
+    "typecheck": "node --input-type=commonjs -e \"const fs=require('node:fs'),{execFileSync}=require('node:child_process');if(!fs.existsSync('src')){console.log('@bibdrop/seller: no src/ yet, skipping typecheck');process.exit(0);}execFileSync(process.execPath,[require.resolve('typescript/bin/tsc'),'--noEmit','-p','tsconfig.json'],{stdio:'inherit'})\"",
+    "clean": "node --input-type=commonjs -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\""
+  },
+  "dependencies": {
+    "@bibdrop/shared": "0.1.0",
+    "better-sqlite3": "^13.2.0",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0"
+  }
+}
