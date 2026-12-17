@@ -467,10 +467,16 @@
   padding: var(--space-4) var(--space-5);
   border-bottom: 1px solid var(--border-subtle);
   background: var(--bg-surface-2);
+  min-width: 0;
+}
+
+.docs-surface-toolbar > * {
+  min-width: 0;
 }
 
 .docs-surface-toolbar-stack {
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
   gap: var(--space-3);
 }
@@ -1150,18 +1156,42 @@
   display: flex;
   align-items: center;
   gap: 2px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: inline proximity;
+  scroll-padding-inline: 1.5rem;
   scrollbar-width: none;
   border-bottom: 1px solid var(--border-subtle);
+  --fade-size: 1.75rem;
 }
 
 .docs-scenario-tablist::-webkit-scrollbar {
   display: none;
 }
 
+@supports (animation-timeline: scroll(self inline)) {
+  .docs-scenario-tablist {
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to right, black, transparent) 0 0 / var(--fade-start) 100% no-repeat no-clip,
+      linear-gradient(to right, transparent, black) 100% 0 / var(--fade-end) 100% no-repeat no-clip;
+    animation:
+      docs-fade-start linear both,
+      docs-fade-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range:
+      0 var(--fade-size),
+      calc(100% - var(--fade-size)) 100%;
+  }
+}
+
 .docs-scenario-tab {
   position: relative;
   flex: none;
+  scroll-snap-align: start;
   border: 0;
   background: transparent;
   color: var(--text-secondary);
