@@ -201,7 +201,10 @@ export function bootstrapClaimSession(signal?: AbortSignal): Promise<PassBootstr
       if (err instanceof DOMException && err.name === 'AbortError') {
         throw err;
       }
-      if (isApiClientError(err) && err.status === 401) {
+      if (
+        isApiClientError(err) &&
+        (err.status === 401 || (err.status === 404 && err.code === 'REQUEST_FAILED'))
+      ) {
         return { kind: 'unauthenticated', errorMessage: null };
       }
       return {
@@ -271,6 +274,9 @@ function mapApiClientError(
     case 'FORBIDDEN_ORIGIN':
       return 'Security check blocked this request. Open BibDrop directly from the official app URL.';
     default:
+      if (err.status === 404 && err.code === 'REQUEST_FAILED') {
+        return 'Sponsor API is not connected to this hosted interface. Run BibDrop locally with Fiber nodes to redeem a live pass.';
+      }
       return err.message || 'Unable to complete your request. Please try again.';
   }
 }
