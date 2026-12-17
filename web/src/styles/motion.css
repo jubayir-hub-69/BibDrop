@@ -14,6 +14,17 @@
   }
 }
 
+@keyframes bibdrop-fade-down {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @keyframes bibdrop-fade-in {
   from {
     opacity: 0;
@@ -278,5 +289,11 @@ dialog.modal[open]:where(:not([data-closing]))::backdrop {
 @media (prefers-reduced-motion: no-preference) {
   .toast {
     animation: bibdrop-fade-up 240ms var(--ease-out) both;
+  }
+
+  @media (max-width: 639px) {
+    .toast {
+      animation: bibdrop-fade-down 240ms var(--ease-out) both;
+    }
   }
 }

@@ -1,0 +1,223 @@
+# BibDrop
+
+**Sponsor-funded race photo delivery unlocked atomically via Nervos Fiber Network payments.**
+
+BibDrop lets local race sponsors fund runners' finish-line photos under a hard on-budget cap without forcing runners to install a wallet, hold crypto, or create an account. Photographers encrypt each full-resolution master with a key derived from a real Nervos Fiber `sha256` invoice preimage and stage only ciphertext plus a watermarked preview on the Sponsor API. When a runner scans their private bib QR pass, the Sponsor API pays the photographer over Fiber, recovers the revealed payment preimage, and unlocks the unwatermarked master immediately.
+
+**Key payoff:** Even if you **turn off the photographer's gallery server completely** after staging, a runner can still redeem their pass, settle over Fiber, and unlock their full-resolution photo—then refresh the browser and re-download it for free while the photographer's `Paid` invoice count stays at `1`, and a third runner is cleanly blocked once a 2-photo budget cap (`2.002 tCKB`) is reached.
+
+---
+
+## Architecture Overview
+
+BibDrop splits cleanly into three runtime planes: a **Sponsor API** (`api/`, port `4000`, SQLite WAL + encrypted blob store), a **stoppable Seller Gallery & CLI** (`seller/`, port `4020`, local SQLite + stripped masters), and a **React Web Interface** (`web/`, port `5173`) serving `/claim`, `/sponsor`, and `/seller` alongside two self-hosted **Nervos Fiber `v0.10.1`** nodes (`Sponsor fnn :8227` ↔ `Seller fnn :8229`).
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant SGal as Seller Gallery / CLI (:4020, stoppable)
+    participant SFnn as Seller fnn v0.10.1 (:8229)
+    participant API as Sponsor API + SQLite WAL (:4000)
+    participant SpFnn as Sponsor fnn v0.10.1 (:8227)
+    participant Runner as Runner Browser (/claim)
+
+    Note over SGal,SFnn: Stage Phase (Photographer Workstation)
+    SGal->>SGal: Strip EXIF/GPS, build watermarked WebP preview
+    SGal->>SFnn: new_invoice (Fibt, sha256, 32B payment_preimage)
+    SFnn-->>SGal: Signed invoice_address + payment_hash
+    SGal->>SGal: Encrypt master via HKDF-SHA256 + AES-256-GCM + AAD
+    SGal->>API: POST /api/seller/offers/stage (ciphertext, preview, derivation_secret, invoice)
+    Note right of SGal: payment_preimage NEVER leaves Seller before settlement
+    API->>SpFnn: parse_invoice (verify signature, Fibt, sha256, payee, amount, expiry)
+    API-->>SGal: 201 Staged + auto-linked to bib passes
+
+    Note over SGal: Photographer can now stop Seller Gallery (:4020)
+
+    Note over Runner,SFnn: Claim & Atomic Unlock Phase (Zero Wallet for Runner)
+    Runner->>Runner: Open /claim#token and scrub hash via replaceState
+    Runner->>API: POST /api/passes/session -> HttpOnly cookie
+    Runner->>API: POST /api/claim (offerId)
+    API->>API: BEGIN IMMEDIATE atomic cap check + ledger reserve
+    API->>SpFnn: send_payment (invoice, max_fee_amount, max_fee_rate, max_parts 0x1)
+    SpFnn->>SFnn: Fiber HTLC/TLC payment (payment_hash)
+    SFnn-->>SpFnn: Fulfill TLC -> reveal payment_preimage
+    SpFnn-->>API: get_payment -> Success + payment_preimage + actual fee
+    API->>API: Verify SHA-256(preimage) == payment_hash, seal preimage, settle ledger
+    API-->>Runner: SSE event claim (unlocked + masked receipt)
+    Runner->>API: GET /api/claim/download -> unseal + AES-256-GCM decrypt
+    API-->>Runner: Unwatermarked full-res photo (repeat downloads free)
+```
+
+For deep system topology, trust boundaries, state machines, cryptographic framing, and scaling notes, see [docs/architecture/system-design.md](docs/architecture/system-design.md).
+
+---
+
+## Why Fiber Network & CKB (and Honest Boundaries)
+
+Traditional race-photo workflows force a bad trade-off: either the photographer hands over unencrypted masters upfront and chases invoices after race day, or runners hit a `$15–$30` checkout wall and abandon the gallery.
+
+- **Where Fiber shines:** A Fiber `sha256` HTLC/TLC binds **instant per-photo settlement** directly to **cryptographic key release**. The Sponsor API cannot decrypt a single staged master until it actually pays the photographer's invoice; the photographer gets paid per verified unlock without running a 24/7 storefront; and the sponsor enforces an exact per-event cap (`2.002 tCKB` for 2 × `1 tCKB` photos + `0.001 tCKB` max fee each) with zero over-spend.
+- **Honest boundary (when bank transfer is better):** If one sponsor hires a single staff photographer on a flat day-rate buyout with no per-photo metering or multi-photographer split, a standard bank transfer plus a shared folder is simpler and needs zero channel liquidity. BibDrop's Fiber model pays off when **multiple independent photographers** stage photos under a **shared metered sponsor cap** and want atomic pay-on-unlock settlement without a trusted billing intermediary taking a 15–35% marketplace cut.
+- **Why CKB + Fiber `v0.10.1`:** Fiber channels settle off-chain in sub-second hops with near-zero fees (`0` shannons on a direct channel), backed by CKB on-chain `FundingLock` / `CommitmentLock` security and native UDT support for future stablecoin payouts. Because **no shared public LSP exists for this hackathon** and Hosted LSP (`v0.11.0-rc1`) is devnet/testnet evaluation only, BibDrop runs stable **`v0.10.1`** nodes directly with zero hidden central relay.
+
+---
+
+## Security & Ledger Invariants
+
+| Area | Implemented Guarantee |
+| :--- | :--- |
+| **Atomic Budget & Double-Entry Ledger** | Every reservation, settlement, fee refund, release, and cap change runs inside SQLite WAL (`synchronous = FULL`, `busy_timeout = 5000`) under `BEGIN IMMEDIATE`, appending rows to `ledger_entries` with `CHECK (reserved_shannons + spent_shannons <= cap_shannons)` and continuous `reconciliationInvariantOk` verification. |
+| **Exact `bigint` Shannons** | `1 tCKB = 100,000,000` shannons. Zero floating-point money math: `better-sqlite3` `.defaultSafeIntegers(true)` for DB rows, canonical base-10 integer strings over HTTP JSON, and strict `0x`-prefixed hex quantities over Fiber JSON-RPC. |
+| **Cryptographic Key Binding** | Offer key = `HKDF-SHA256(ikm = payment_preimage || derivation_secret, salt = SHA-256(lenPrefixed("bibdrop:v1:hkdf-salt", eventId, offerId)), info = lenPrefixed("bibdrop:v1:offer-key", eventId, offerId))`. Encrypted with `AES-256-GCM` (12-byte random IV, 16-byte tag) using injective uint32 length-prefixed AAD (`bibdrop:v1:aad`, `eventId`, `offerId`, `photographerId`, `priceShannons`). |
+| **Preimage Confidentiality & At-Rest Sealing** | `POST /api/seller/offers/stage` strictly rejects any preimage/plaintext field (`400 FORBIDDEN_FIELD`). Recovered preimages (`claim:<id>`), derivation secrets (`offer:<id>`), and seller repair preimages (`seller-offer:<id>`) are sealed at rest with AES-256-GCM (`sealSecret`) and masked in all API responses and logs. |
+| **Strict Invoice Validation** | `validateStagedInvoice` compensates for Fiber `v0.10.1` `parse_invoice` allowing unsigned invoices: rejects `signature === null`, enforces `Fibt`, `hash_algorithm === "sha256"`, exact payee pubkey, exact amount, bounded expiry (`>= MIN_INVOICE_REMAINING_SECONDS`), no unexpected UDT script, and single-part (`rejectMpp: true`). |
+| **Crash & Timeout Recovery** | `payment_hash` is persisted before calling `send_payment`. Ambiguous transport timeouts or restarts transition claims to `unknown_outcome` (holding the reservation) and reconcile exclusively via `get_payment(originalPaymentHash)`—which hydrates `payment_preimage` from RocksDB even across `fnn` restarts—preventing double payment. |
+| **Zero-Second-Charge Repair** | `payout_status` and `delivery_status` are decoupled. If a settled blob fails SHA-256 or GCM authentication, `delivery_status` becomes `needs_repair` (`503 DELIVERY_NEEDS_REPAIR`) while `payout_status` stays `succeeded`. The photographer re-encrypts the local stripped master using the sealed original `payment_preimage` (same `payment_hash`), and the Sponsor API test-decrypts before committing—zero second payment. |
+| **EXIF / GPS Privacy Stripping** | `sharp` bakes EXIF orientation (`.rotate().toColorspace('srgb')`) and strips EXIF, GPS, IPTC, XMP, and ICC metadata from both the encrypted master and the diagonal `BIBDROP PREVIEW` WebP watermark preview. |
+| **Web Auth, CSRF & Rate Limits** | Runner pass links use `#<token>` URL fragments scrubbed immediately via `history.replaceState` before exchanging for `HttpOnly`, `SameSite=Lax` cookies (`bibdrop_pass_session`, `bibdrop_admin_session`, `bibdrop_seller_session`). Explicit CORS allowlists (wildcard `*` rejected), `Origin`/`Referer` CSRF checks on cookie mutations, memory-bounded rate limiters, and RFC-4180 formula-neutralized CSV exports. |
+| **1–2,000+ Runner Scale** | Single-tx `batchCreatePasses(2000)` (~18ms in SQLite WAL) with O(N+M) bib-prefix auto-linking, composite indexes, `MAX_CONCURRENT_PAYMENTS` (default `6`, bounded `<= 64`, well under Fiber's `MAX_TLC_NUMBER_IN_FLIGHT = 125`), server-paginated tables, batched QR print sheets (12/24/48 per sheet), and keyset-chunked CSV streaming. |
+
+---
+
+## Clean-Checkout Quickstart (Real CKB Pudge Testnet)
+
+> **Shell Note (Windows PowerShell 5.1):** Run commands one per line or join with `;` (not `&&`). All Fiber binaries and node data are stored strictly inside `<repo>/.fiber-data/` (gitignored), so nothing is written to `$HOME` or a tight `C:` drive.
+
+### Prerequisites
+
+- **Node.js `22+`** (verified on Node `24.15.0` / npm `11.12.1`)
+- **Platform supported by `npm run fiber:install`:** Windows `x64` (native `fnn.exe`, no WSL/Docker needed), Linux `x64`/`arm64`, or macOS `arm64`/`x64`
+- **CKB Pudge testnet funds** from the official faucet: [https://faucet.nervos.org/](https://faucet.nervos.org/)
+
+### 1. Install Dependencies, Build & Initialize `.env`
+
+```powershell
+npm ci
+npm run build
+npm run env:init
+```
+
+`npm run env:init` creates `.env` (UTF-8 without BOM) from [.env.example](.env.example) and generates random secrets for `SPONSOR_SESSION_SECRET`, `SPONSOR_SEAL_KEY`, `SELLER_SEAL_KEY`, `SELLER_STAGING_API_KEY`, `SELLER_ADMIN_TOKEN`, and `SPONSOR_ADMIN_PASSWORD` without printing values to stdout.
+
+### 2. Install, Configure & Start Local Fiber `v0.10.1` Nodes
+
+```powershell
+npm run fiber:install
+npm run fiber:setup
+npm run env:init
+npm run fiber:start
+npm run fiber:status
+```
+
+- `npm run fiber:install` downloads the pinned official `nervosnetwork/fiber` `v0.10.1` archive, verifies exact byte size and SHA-256 digest, and extracts `fnn`, `fnn-cli`, and `config/testnet/config.yml` into `.fiber-data/bin/`.
+- `npm run fiber:setup` creates isolated `.fiber-data/sponsor` (`RPC 127.0.0.1:8227`, `P2P :8228`) and `.fiber-data/seller` (`RPC 127.0.0.1:8229`, `P2P :8226`) configs and fresh secp256k1 keys. Re-running `npm run env:init` syncs the generated node keystore passwords into `.env`.
+- `npm run fiber:start` boots both nodes on CKB Pudge testnet and connects them as peers.
+- `npm run fiber:status` prints each node's verified Bech32m `ckt1...` funding address, pubkey, on-chain balance, peers, and channels.
+
+### 3. Fund Both Testnet Addresses & Open a Direct Channel
+
+Fiber `v0.10.1` (`ChannelFeatures::V2`) locks `100 tCKB` of reserved capacity on **both** opener and acceptor sides, and default auto-accept requires `>= 100 tCKB` net (`>= 200 tCKB` gross) from the opener.
+
+1. Copy both `ckt1...` addresses from `npm run fiber:status` and fund them at [https://faucet.nervos.org/](https://faucet.nervos.org/):
+   - **Sponsor:** minimum `> 200 tCKB`, recommended **`600–1000 tCKB`** (for a `500 tCKB` channel + change cell headroom).
+   - **Seller:** minimum `> 100 tCKB`, recommended **`200+ tCKB`** (required for V2 reserve + tx fee).
+2. Confirm balances with `npm run fiber:status`, then open the channel and run the live payment + preimage decryption proof:
+
+```powershell
+npm run fiber:open-channel
+npm run fiber:prove
+```
+
+Optional restart-persistence proof (restarts Sponsor `fnn` and confirms `get_payment` still returns `payment_preimage` and decrypts cleanly):
+
+```powershell
+npm run fiber:prove -- --verify-restart
+```
+
+### 4. Generate Sample Photos & Run the Full Application
+
+Generate 6 rights-cleared procedural finish-line JPEGs (bibs `1001–1003`, 2 angles each, with dummy EXIF/GPS tags to prove stripping) into `data/sample-source/`:
+
+```powershell
+npm run photos:generate
+```
+
+Open three terminals and start the Sponsor API (`:4000`), Seller Gallery (`:4020`), and Web UI (`:5173`):
+
+```powershell
+# Terminal 1 — Sponsor API (http://127.0.0.1:4000)
+npm run dev:api
+
+# Terminal 2 — Stoppable Seller Gallery (http://127.0.0.1:4020)
+npm run dev:seller
+
+# Terminal 3 — Web Interface (http://localhost:5173)
+npm run dev:web
+```
+
+*(For compiled production processes instead of watch mode, run `npm run start:api` and `npm run start:seller` after `npm run build`.)*
+
+Quick end-to-end walkthrough in the browser:
+1. Open **`http://localhost:5173/sponsor`**, sign in with `SPONSOR_ADMIN_PASSWORD` from `.env`, create an event (e.g., cap `2.002 tCKB`, price `1 tCKB`, max fee `0.001 tCKB`), register the Seller's 66-hex `pubkey` from `npm run fiber:status` using `SELLER_STAGING_API_KEY` from `.env` (or copy the generated key into `.env` and restart `dev:seller`), and mint passes for bibs `1001–1003`.
+2. Stage photos either via **`http://localhost:5173/seller`** (sign in with `SELLER_ADMIN_TOKEN` from `.env`) or in batch via the CLI:
+   ```powershell
+   npm run seller:pack -- --dir data/sample-source --skip-existing
+   ```
+3. **Stop Terminal 2 (`dev:seller`)** with `Ctrl+C`, open **`/seller`** to verify the graceful offline banner, then open Pass #1's `/claim#<token>` link to watch real Fiber settlement unlock and decrypt the full-resolution photo.
+
+### 5. Stop Nodes & Run Full Verification Suite
+
+```powershell
+npm run fiber:stop
+npm run typecheck
+npm run build
+npm test
+```
+
+---
+
+## Honest Scope & Non-Goals
+
+Per hackathon rules on honest disclosure:
+
+| Category | Details |
+| :--- | :--- |
+| **Works Live Today** | Real two-node Nervos Fiber `v0.10.1` CKB Pudge testnet channels, `sha256` `Fibt` invoice generation/validation, live `send_payment` / `get_payment` preimage recovery (surviving `fnn` restarts), HKDF-SHA256 + AES-256-GCM + length-prefixed AAD encryption/decryption, EXIF/GPS stripping, atomic SQLite WAL reservations & double-entry CSV ledger, SSE live claim updates, zero-second-charge ciphertext repair, stoppable Seller Gallery (`:4020`), printable batched QR pass sheets, and Light/Dark/System UI. **Zero mocked or fake payment paths exist in `api/src/`, `seller/src/`, or `web/src/`.** |
+| **Local / Self-Hosted Requirement** | Because there is **no shared public Fiber LSP** for this hackathon, live Fiber settlement requires running the two `fnn v0.10.1` nodes locally (via the Quickstart above) or on your own public server. Any standalone hosted web UI preview without a paired backend/Fiber node cannot execute live testnet settlements by itself. |
+| **Test-Only Stubs** | Automated unit/integration tests (`api/test/`, `seller/test/`, `tests/`) use deterministic loopback HTTP Fiber RPC test harnesses strictly inside test files so `npm test` runs offline in seconds without requiring faucet funds. Production code contains no mock/demo toggle. |
+| **Explicitly Out of Scope** | Facial recognition / automated OCR bib tagging (manual bib codes avoid biometric privacy/GDPR scope), CKB mainnet deployment or real funds, Hosted LSP (`v0.11.0-rc1` is devnet/testnet only), browser WASM Fiber node (`@nervosnetwork/fiber-js`), and custom on-chain CKB escrow smart contracts (Fiber HTLC preimage release eliminates the need for an on-chain escrow contract). |
+
+---
+
+## Repository Map & Documentation
+
+```text
+BibDrop/
+├── packages/shared/       # HKDF-SHA256, AES-256-GCM, AAD, sealSecret, bigint shannons, Bech32m CKB addresses
+├── api/                   # Sponsor API (Fastify v5, SQLite WAL repo, Fiber v0.10.1 JSON-RPC, dispatcher, reconciler, SSE)
+├── seller/                # Stoppable Seller Gallery (:4020), sharp EXIF-strip/watermark packer, CLI, repair workflow
+├── web/                   # React 19 + Vite 8 UI (/claim, /sponsor, /seller, printable QR sheets, Light/Dark/System)
+├── db/schema.sql          # SQLite WAL schema v1 + composite scale indexes
+├── scripts/               # env:init, Fiber v0.10.1 install/setup/start/stop/status/open-channel/prove, sample photo gen
+└── docs/
+    ├── architecture/
+    │   ├── system-design.md               # Deep architecture, trust boundaries, state machines & scaling
+    │   ├── api-contract.md                # HTTP routes, cookies, CSRF, DTOs, SSE & error codes
+    │   └── fiber-v0.10.1-rpc-contract.md  # Verified Fiber v0.10.1 JSON-RPC wire spec & Windows runtime notes
+    ├── submission/
+    │   ├── demo-script-90s.md             # Shot-by-shot 90s walkthrough & pre-filming checklist
+    │   ├── judge-testing-guide.md         # Step-by-step judge testing instructions (hosted + local testnet)
+    │   └── ckboost-draft-notes.md         # Editable Quest 2 & Quest 3 reference notes
+    └── hackathon/                         # Official hackathon brief, checklist & verified resources
+```
+
+- **Architecture & System Design:** [docs/architecture/system-design.md](docs/architecture/system-design.md)
+- **HTTP & Storage Contract:** [docs/architecture/api-contract.md](docs/architecture/api-contract.md)
+- **Fiber `v0.10.1` RPC Contract:** [docs/architecture/fiber-v0.10.1-rpc-contract.md](docs/architecture/fiber-v0.10.1-rpc-contract.md)
+- **Judge Testing Guide:** [docs/submission/judge-testing-guide.md](docs/submission/judge-testing-guide.md)
+- **90-Second Demo Script:** [docs/submission/demo-script-90s.md](docs/submission/demo-script-90s.md)
+- **CKBoost Submission Draft Notes:** [docs/submission/ckboost-draft-notes.md](docs/submission/ckboost-draft-notes.md)
+
+---
+
+*Built from scratch for **Show Me the Use Case: Fiber Network Product Hackathon** (submission deadline: `Friday, 18 December 2026, 23:59 UTC` / `Saturday, 19 December 2026, 05:59 AM BST`).*

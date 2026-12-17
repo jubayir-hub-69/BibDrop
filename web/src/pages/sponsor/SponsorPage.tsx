@@ -471,7 +471,7 @@ export function SponsorPage() {
       <div className="sponsor-screen-chrome stack-lg">
         {/* 1. Authenticated Header Bar */}
         <header className="sponsor-header no-print">
-          <div>
+          <div className="sponsor-header-title">
             <div className="page-eyebrow">
               <ShieldCheck size={13} aria-hidden="true" />
               <span>Sponsor Console</span>

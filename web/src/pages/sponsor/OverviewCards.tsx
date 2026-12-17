@@ -300,7 +300,9 @@ export function FiberNodeCard({
               <div className="sponsor-mini-stat">
                 <span className="sponsor-mini-label">Connected Peers</span>
                 <span className="sponsor-mini-value">{node.peerCount}</span>
-                <span className="sponsor-mini-sub">{node.currency} network</span>
+                <span className="sponsor-mini-sub">
+                  {node.network ? `Fiber ${node.network}` : 'Fiber network'}
+                </span>
               </div>
             </div>
           </>

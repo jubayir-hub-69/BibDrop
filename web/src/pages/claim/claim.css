@@ -7,6 +7,7 @@
 .claim-page {
   width: 100%;
   max-width: 920px;
+  min-width: 0;
   margin-inline: auto;
   padding-inline: clamp(1rem, 3vw, 2rem);
   display: flex;
@@ -224,6 +225,8 @@
   border: 1px solid var(--border-subtle);
   font-size: var(--text-sm);
   line-height: 1.55;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .claim-banner-icon {
@@ -246,6 +249,7 @@
 
 .claim-banner-text {
   color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 
 .claim-banner--warning {
@@ -297,7 +301,7 @@
 
 .claim-gallery-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
 }
 
@@ -563,8 +567,12 @@
 
 .claim-cta-btn {
   min-height: 48px;
-  padding-inline: var(--space-6);
+  max-width: 100%;
+  padding: var(--space-3) var(--space-6);
   font-size: var(--text-base);
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
 }
 
 @media (max-width: 639px) {
@@ -581,11 +589,15 @@
 /* ---- Live Unlock Stepper & Status Cards ---- */
 .claim-status-card {
   overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .claim-status-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
 }
 
 @media (min-width: 720px) {
@@ -596,6 +608,8 @@
 
 .claim-status-preview-pane {
   position: relative;
+  min-width: 0;
+  max-width: 100%;
   background: var(--bg-surface-2);
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
@@ -614,6 +628,7 @@
 .claim-status-preview-frame {
   position: relative;
   width: 100%;
+  max-width: 100%;
   min-height: 240px;
   max-height: 460px;
   overflow: hidden;
@@ -629,9 +644,12 @@
 
 .claim-status-preview-caption {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
   padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--border-subtle);
   background: var(--bg-surface);
@@ -639,11 +657,29 @@
   color: var(--text-secondary);
 }
 
+.claim-status-preview-caption > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .claim-status-content {
   padding: var(--space-6);
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 540px) {
+  .claim-status-content {
+    padding: var(--space-4);
+    gap: var(--space-4);
+  }
+
+  .claim-banner {
+    padding: var(--space-3) var(--space-4);
+  }
 }
 
 .claim-status-top-row {
@@ -761,6 +797,8 @@
   flex-direction: column;
   gap: 2px;
   padding-top: 3px;
+  flex: 1;
+  min-width: 0;
 }
 
 .claim-step-title {
@@ -814,8 +852,18 @@
 
 .claim-download-btn {
   width: 100%;
+  max-width: 100%;
   min-height: 50px;
+  padding: var(--space-3) var(--space-4);
   font-size: var(--text-base);
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.claim-download-btn > svg,
+.claim-download-btn > .spin-icon {
+  flex-shrink: 0;
 }
 
 /* ---- Verified Fiber Settlement Receipt (<details> per modern-web-guidance `accordion`) ---- */
@@ -824,15 +872,19 @@
   border-radius: var(--radius-md);
   background: var(--bg-surface-2);
   overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .claim-receipt-summary {
   list-style: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
   min-height: 46px;
+  min-width: 0;
   cursor: pointer;
   font-size: var(--text-sm);
   font-weight: 600;
@@ -903,13 +955,16 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .claim-receipt-dl {
   margin: 0;
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
+  min-width: 0;
 }
 
 @media (min-width: 540px) {
@@ -944,6 +999,7 @@
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .claim-receipt-hash {
@@ -954,7 +1010,9 @@
   background: var(--bg-surface-2);
   border: 1px solid var(--border-subtle);
   color: var(--text-primary);
+  max-width: 100%;
   overflow-wrap: anywhere;
+  word-break: break-all;
 }
 
 /* ---- Other Angles Strip (when a photo is already claimed) ---- */
@@ -1213,7 +1271,7 @@ dialog.claim-lightbox[open]:where(:not([data-closing]))::backdrop {
 /* ---- Loading Skeleton Layout ---- */
 .claim-skeleton-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
 }
 
