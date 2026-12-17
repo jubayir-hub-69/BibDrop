@@ -57,7 +57,7 @@ export function ProtocolDiagramSvg() {
       <div className="docs-diagram-stage" data-paused={paused ? 'true' : 'false'}>
         <svg
           className="docs-protocol-svg"
-          viewBox="0 0 920 356"
+          viewBox="0 0 1060 364"
           role="img"
           aria-label="BibDrop three-party Fiber Network HTLC preimage unlock architecture diagram showing Seller Gallery, Seller fnn node, Sponsor API with SQLite WAL, Sponsor fnn node, and Runner browser."
         >
@@ -98,11 +98,11 @@ export function ProtocolDiagramSvg() {
           </defs>
 
           {/* Seller Trust Boundary */}
-          <rect x="16" y="16" width="248" height="324" rx="16" className="svg-boundary-zone" />
-          <text x="32" y="38" className="svg-boundary-label">
+          <rect x="16" y="16" width="268" height="332" rx="16" className="svg-boundary-zone" />
+          <text x="32" y="39" className="svg-boundary-label">
             SELLER CUSTODY BOUNDARY
           </text>
-          <text x="32" y="328" className="svg-badge-text">
+          <text x="32" y="335" className="svg-badge-text">
             preimage never sent pre-settlement
           </text>
 
@@ -110,24 +110,24 @@ export function ProtocolDiagramSvg() {
           <g className={!stageActive ? 'svg-node-dim' : undefined}>
             <rect
               x="32"
-              y="56"
-              width="216"
-              height="92"
+              y="58"
+              width="236"
+              height="94"
               rx="12"
               className="svg-node-box svg-node-box-warning"
             />
-            <text x="48" y="83" className="svg-title">
+            <text x="48" y="85" className="svg-title">
               Seller Gallery / CLI
             </text>
-            <text x="48" y="102" className="svg-subtitle">
+            <text x="48" y="104" className="svg-subtitle">
               :4020 · Stoppable after stage
             </text>
-            <text x="48" y="123" className="svg-badge-text">
-              EXIF strip · WebP preview · AES-GCM
+            <text x="48" y="126" className="svg-badge-text">
+              EXIF strip · WebP · AES-256-GCM
             </text>
             <circle
-              cx="228"
-              cy="76"
+              cx="248"
+              cy="78"
               r="4.5"
               fill="var(--warning)"
               className="svg-pulse-dot"
@@ -138,27 +138,27 @@ export function ProtocolDiagramSvg() {
           <g className={!stageActive && !unlockActive ? 'svg-node-dim' : undefined}>
             <rect
               x="32"
-              y="210"
-              width="216"
-              height="96"
+              y="214"
+              width="236"
+              height="98"
               rx="12"
               className="svg-node-box svg-node-box-accent"
             />
-            <text x="48" y="237" className="svg-title">
+            <text x="48" y="241" className="svg-title">
               Seller fnn v0.10.1
             </text>
-            <text x="48" y="256" className="svg-subtitle">
+            <text x="48" y="260" className="svg-subtitle">
               127.0.0.1:8229 · Pudge Testnet
             </text>
-            <text x="48" y="277" className="svg-badge-text">
+            <text x="48" y="281" className="svg-badge-text">
               new_invoice (Fibt, sha256)
             </text>
-            <text x="48" y="293" className="svg-badge-text">
+            <text x="48" y="297" className="svg-badge-text">
               Fulfill TLC -&gt; reveal preimage
             </text>
             <circle
-              cx="228"
-              cy="230"
+              cx="248"
+              cy="234"
               r="4.5"
               fill="var(--accent)"
               className="svg-pulse-dot"
@@ -168,28 +168,28 @@ export function ProtocolDiagramSvg() {
           {/* Node 3: Sponsor API + SQLite WAL :4000 */}
           <g>
             <rect
-              x="348"
-              y="56"
-              width="244"
+              x="416"
+              y="58"
+              width="252"
               height="104"
               rx="12"
               className="svg-node-box svg-node-box-success"
             />
-            <text x="364" y="83" className="svg-title">
+            <text x="432" y="85" className="svg-title">
               Sponsor API + SQLite WAL
             </text>
-            <text x="364" y="102" className="svg-subtitle">
+            <text x="432" y="104" className="svg-subtitle">
               :4000 · BEGIN IMMEDIATE Ledger
             </text>
-            <text x="364" y="123" className="svg-badge-text">
+            <text x="432" y="126" className="svg-badge-text">
               Hard tCKB cap · Encrypted blobs
             </text>
-            <text x="364" y="140" className="svg-badge-text">
+            <text x="432" y="143" className="svg-badge-text">
               Sealed preimage · SSE live bus
             </text>
             <circle
-              cx="572"
-              cy="76"
+              cx="648"
+              cy="78"
               r="4.5"
               fill="var(--success)"
               className="svg-pulse-dot"
@@ -199,28 +199,28 @@ export function ProtocolDiagramSvg() {
           {/* Node 4: Sponsor Fiber fnn :8227 */}
           <g className={!unlockActive ? 'svg-node-dim' : undefined}>
             <rect
-              x="348"
-              y="210"
-              width="244"
-              height="96"
+              x="416"
+              y="214"
+              width="252"
+              height="98"
               rx="12"
               className="svg-node-box svg-node-box-accent"
             />
-            <text x="364" y="237" className="svg-title">
+            <text x="432" y="241" className="svg-title">
               Sponsor fnn v0.10.1
             </text>
-            <text x="364" y="256" className="svg-subtitle">
+            <text x="432" y="260" className="svg-subtitle">
               127.0.0.1:8227 · ChannelReady
             </text>
-            <text x="364" y="277" className="svg-badge-text">
+            <text x="432" y="281" className="svg-badge-text">
               send_payment (max_parts: 0x1)
             </text>
-            <text x="364" y="293" className="svg-badge-text">
+            <text x="432" y="297" className="svg-badge-text">
               get_payment -&gt; RocksDB preimage
             </text>
             <circle
-              cx="572"
-              cy="230"
+              cx="648"
+              cy="234"
               r="4.5"
               fill="var(--accent)"
               className="svg-pulse-dot"
@@ -230,120 +230,120 @@ export function ProtocolDiagramSvg() {
           {/* Node 5: Runner Browser /claim */}
           <g className={!unlockActive && !repeatActive ? 'svg-node-dim' : undefined}>
             <rect
-              x="682"
-              y="98"
-              width="222"
-              height="148"
+              x="792"
+              y="102"
+              width="252"
+              height="152"
               rx="12"
               className="svg-node-box svg-node-box-success"
             />
-            <text x="698" y="126" className="svg-title">
+            <text x="808" y="130" className="svg-title">
               Runner Browser
             </text>
-            <text x="698" y="145" className="svg-subtitle">
+            <text x="808" y="149" className="svg-subtitle">
               /claim · Zero Wallet Needed
             </text>
-            <text x="698" y="169" className="svg-badge-text">
+            <text x="808" y="173" className="svg-badge-text">
               1. Scrub #token -&gt; HttpOnly cookie
             </text>
-            <text x="698" y="187" className="svg-badge-text">
+            <text x="808" y="191" className="svg-badge-text">
               2. Pick angle -&gt; POST /api/claim
             </text>
-            <text x="698" y="205" className="svg-badge-text">
+            <text x="808" y="209" className="svg-badge-text">
               3. SSE unlock -&gt; Master JPEG
             </text>
-            <text x="698" y="223" className="svg-badge-text">
+            <text x="808" y="227" className="svg-badge-text">
               4. Refresh -&gt; Free re-download
             </text>
           </g>
 
           {/* Flow 1A: Seller Gallery -> Seller fnn (new_invoice) */}
-          <path d="M 140 148 L 140 206" className="svg-track" />
+          <path d="M 150 152 L 150 210" className="svg-track" />
           <path
-            d="M 140 148 L 140 206"
+            d="M 150 152 L 150 210"
             className={`svg-flow svg-flow-stage svg-flow-forward ${!stageActive ? 'svg-flow-dim' : ''}`}
             markerEnd="url(#bibdrop-arrow-stage)"
           />
-          <text x="150" y="181" className="svg-badge-text">
+          <text x="162" y="185" className="svg-badge-text">
             new_invoice
           </text>
 
           {/* Flow 1B: Seller Gallery -> Sponsor API (multipart stage, NO preimage) */}
-          <path d="M 248 94 L 344 94" className="svg-track" />
+          <path d="M 268 104 L 410 104" className="svg-track" />
           <path
-            d="M 248 94 L 344 94"
+            d="M 268 104 L 410 104"
             className={`svg-flow svg-flow-stage svg-flow-forward ${!stageActive ? 'svg-flow-dim' : ''}`}
             markerEnd="url(#bibdrop-arrow-stage)"
           />
-          <text x="258" y="83" className="svg-badge-text">
+          <text x="342" y="92" textAnchor="middle" className="svg-badge-text">
             ciphertext + preview
           </text>
-          <text x="266" y="111" className="svg-badge-text">
+          <text x="342" y="122" textAnchor="middle" className="svg-badge-text">
             + signed invoice
           </text>
 
           {/* Flow 2A: Sponsor API <-> Sponsor fnn (send_payment / get_payment) */}
-          <path d="M 454 160 L 454 206" className="svg-track" />
+          <path d="M 522 162 L 522 210" className="svg-track" />
           <path
-            d="M 454 160 L 454 206"
+            d="M 522 162 L 522 210"
             className={`svg-flow svg-flow-htlc svg-flow-forward ${!unlockActive ? 'svg-flow-dim' : ''}`}
             markerEnd="url(#bibdrop-arrow-htlc)"
           />
-          <path d="M 488 206 L 488 160" className="svg-track" />
+          <path d="M 560 210 L 560 162" className="svg-track" />
           <path
-            d="M 488 206 L 488 160"
+            d="M 560 210 L 560 162"
             className={`svg-flow svg-flow-unlock svg-flow-forward ${!unlockActive ? 'svg-flow-dim' : ''}`}
             markerEnd="url(#bibdrop-arrow-unlock)"
           />
-          <text x="358" y="188" className="svg-badge-text">
+          <text x="510" y="190" textAnchor="end" className="svg-badge-text">
             send_payment
           </text>
-          <text x="498" y="188" className="svg-badge-text">
+          <text x="572" y="190" textAnchor="start" className="svg-badge-text">
             preimage
           </text>
 
           {/* Flow 2B: Sponsor fnn <-> Seller fnn (Fiber HTLC channel) */}
-          <path d="M 344 246 L 252 246" className="svg-track" />
+          <path d="M 412 248 L 274 248" className="svg-track" />
           <path
-            d="M 344 246 L 252 246"
+            d="M 412 248 L 274 248"
             className={`svg-flow svg-flow-htlc svg-flow-forward ${!unlockActive ? 'svg-flow-dim' : ''}`}
             markerEnd="url(#bibdrop-arrow-htlc)"
           />
-          <text x="264" y="236" className="svg-badge-text">
+          <text x="342" y="236" textAnchor="middle" className="svg-badge-text">
             HTLC pay (1 tCKB)
           </text>
 
-          <path d="M 252 276 L 344 276" className="svg-track" />
+          <path d="M 274 282 L 412 282" className="svg-track" />
           <path
-            d="M 252 276 L 344 276"
+            d="M 274 282 L 412 282"
             className={`svg-flow svg-flow-unlock svg-flow-forward ${!unlockActive ? 'svg-flow-dim' : ''}`}
             markerEnd="url(#bibdrop-arrow-unlock)"
           />
-          <text x="264" y="295" className="svg-badge-text">
+          <text x="342" y="301" textAnchor="middle" className="svg-badge-text">
             reveal preimage
           </text>
 
           {/* Flow 3: Sponsor API <-> Runner Browser */}
-          <path d="M 678 134 L 596 134" className="svg-track" />
+          <path d="M 786 138 L 674 138" className="svg-track" />
           <path
-            d="M 678 134 L 596 134"
+            d="M 786 138 L 674 138"
             className={`svg-flow svg-flow-htlc svg-flow-forward ${!unlockActive ? 'svg-flow-dim' : ''}`}
             markerEnd="url(#bibdrop-arrow-htlc)"
           />
-          <text x="603" y="123" className="svg-badge-text">
+          <text x="730" y="126" textAnchor="middle" className="svg-badge-text">
             POST /claim
           </text>
 
-          <path d="M 596 174 L 678 174" className="svg-track" />
+          <path d="M 674 182 L 786 182" className="svg-track" />
           <path
-            d="M 596 174 L 678 174"
+            d="M 674 182 L 786 182"
             className={`svg-flow svg-flow-unlock svg-flow-forward ${!unlockActive && !repeatActive ? 'svg-flow-dim' : ''}`}
             markerEnd="url(#bibdrop-arrow-unlock)"
           />
-          <text x="600" y="193" className="svg-badge-text">
+          <text x="730" y="201" textAnchor="middle" className="svg-badge-text">
             SSE + Master
           </text>
-          <text x="600" y="208" className="svg-badge-text">
+          <text x="730" y="216" textAnchor="middle" className="svg-badge-text">
             (repeat = free)
           </text>
         </svg>
