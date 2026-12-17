@@ -1,0 +1,89 @@
+/* ==========================================================================
+   BibDrop Print Stylesheet
+   Forces crisp dark ink on pure white paper (even if Dark Mode is active)
+   and formats printable runner QR cards cleanly across page breaks.
+   ========================================================================== */
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  :root,
+  :root[data-theme='dark'],
+  :root[data-theme='light'] {
+    color-scheme: light !important;
+    --bg-canvas: #ffffff !important;
+    --bg-surface: #ffffff !important;
+    --bg-surface-2: #f7f7f7 !important;
+    --text-primary: #000000 !important;
+    --text-secondary: #222222 !important;
+    --text-muted: #444444 !important;
+    --border-subtle: #cccccc !important;
+    --border-strong: #999999 !important;
+    --accent: #000000 !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    min-height: auto !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .studio-bg,
+  .app-header,
+  .app-footer,
+  .mobile-nav-panel,
+  .toast-viewport,
+  .skip-link,
+  .no-print,
+  nav,
+  button,
+  .btn {
+    display: none !important;
+  }
+
+  .page {
+    padding: 0 !important;
+  }
+
+  .container,
+  .container-narrow {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  .card,
+  .card-elevated {
+    box-shadow: none !important;
+    border-color: #cccccc !important;
+    background: #ffffff !important;
+  }
+
+  .qr-print-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 10mm !important;
+  }
+
+  .qr-print-card {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    border: 1px solid #222222 !important;
+    border-radius: 8px !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding: 6mm !important;
+    box-shadow: none !important;
+  }
+
+  .qr-frame {
+    background: #ffffff !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 2mm !important;
+  }
+}

@@ -1,0 +1,319 @@
+/* ==========================================================================
+   BibDrop Design Tokens
+   Refined editorial minimalism with full Light / Dark / System parity.
+   ========================================================================== */
+
+:root {
+  /* Typography */
+  --font-sans: 'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  /* Type scale */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 0.9375rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: clamp(2rem, 4vw, 3.125rem);
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* Radii */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-full: 9999px;
+
+  /* Layout */
+  --container-max: 1180px;
+  --container-narrow: 840px;
+  --header-height: 64px;
+
+  /* Motion timings */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --duration-fast: 140ms;
+  --duration-base: 180ms;
+  --duration-slow: 320ms;
+
+  /* Raw Light / Dark Palette Primitives */
+  --bg-canvas-light: #faf9f6;
+  --bg-canvas-dark: #0b0d10;
+
+  --bg-surface-light: #ffffff;
+  --bg-surface-dark: #13171d;
+
+  --bg-surface-2-light: #f4f2ec;
+  --bg-surface-2-dark: #191f27;
+
+  --bg-surface-3-light: #ebe8e0;
+  --bg-surface-3-dark: #212832;
+
+  --bg-glass-light: rgba(250, 249, 246, 0.82);
+  --bg-glass-dark: rgba(11, 13, 16, 0.8);
+
+  --text-primary-light: #14161a;
+  --text-primary-dark: #f2f4f8;
+
+  --text-secondary-light: #505664;
+  --text-secondary-dark: #a4adbc;
+
+  --text-muted-light: #717989;
+  --text-muted-dark: #7a8496;
+
+  --border-subtle-light: rgba(20, 22, 26, 0.09);
+  --border-subtle-dark: rgba(232, 238, 248, 0.09);
+
+  --border-strong-light: rgba(20, 22, 26, 0.17);
+  --border-strong-dark: rgba(232, 238, 248, 0.17);
+
+  /* Brand & Semantic Accents */
+  --accent-light: #e04a2a;
+  --accent-dark: #f26444;
+  --accent-hover-light: #c83d1f;
+  --accent-hover-dark: #f6795d;
+  --accent-soft-light: rgba(224, 74, 42, 0.1);
+  --accent-soft-dark: rgba(242, 100, 68, 0.15);
+  --accent-contrast-light: #ffffff;
+  --accent-contrast-dark: #0b0d10;
+
+  --success-light: #0d9468;
+  --success-dark: #22c58b;
+  --success-soft-light: rgba(13, 148, 104, 0.11);
+  --success-soft-dark: rgba(34, 197, 139, 0.14);
+
+  --warning-light: #c67b0a;
+  --warning-dark: #f5a623;
+  --warning-soft-light: rgba(198, 123, 10, 0.12);
+  --warning-soft-dark: rgba(245, 166, 35, 0.15);
+
+  --danger-light: #dc2626;
+  --danger-dark: #f87171;
+  --danger-soft-light: rgba(220, 38, 38, 0.1);
+  --danger-soft-dark: rgba(248, 113, 113, 0.15);
+
+  --info-light: #2563eb;
+  --info-dark: #60a5fa;
+  --info-soft-light: rgba(37, 99, 235, 0.1);
+  --info-soft-dark: rgba(96, 165, 250, 0.15);
+
+  /* Scrollbar colors */
+  --scrollbar-track-light: #f1efe9;
+  --scrollbar-track-dark: #11151b;
+  --scrollbar-thumb-light: #b9b5ab;
+  --scrollbar-thumb-dark: #3a4454;
+
+  /* Elevation & Studio Atmospheric Shadows */
+  --shadow-xs-light: 0 1px 2px rgba(20, 22, 26, 0.05);
+  --shadow-xs-dark: 0 1px 2px rgba(0, 0, 0, 0.35);
+
+  --shadow-sm-light: 0 2px 8px rgba(20, 22, 26, 0.06), 0 1px 2px rgba(20, 22, 26, 0.04);
+  --shadow-sm-dark: 0 4px 14px rgba(0, 0, 0, 0.42), 0 1px 2px rgba(0, 0, 0, 0.32);
+
+  --shadow-md-light: 0 10px 28px rgba(20, 22, 26, 0.09), 0 2px 6px rgba(20, 22, 26, 0.05);
+  --shadow-md-dark: 0 14px 36px rgba(0, 0, 0, 0.56), 0 2px 8px rgba(0, 0, 0, 0.4);
+
+  --shadow-lg-light: 0 24px 60px rgba(20, 22, 26, 0.16), 0 4px 14px rgba(20, 22, 26, 0.07);
+  --shadow-lg-dark: 0 28px 72px rgba(0, 0, 0, 0.72), 0 6px 18px rgba(0, 0, 0, 0.48);
+
+  /* Studio background patterns (resolved by theme branch below) */
+  --studio-glow-1: rgba(224, 74, 42, 0.06);
+  --studio-glow-2: rgba(198, 123, 10, 0.045);
+  --studio-pattern: radial-gradient(rgba(20, 22, 26, 0.075) 1px, transparent 1px);
+  --studio-pattern-size: 24px 24px;
+
+  /* Fallback defaults (Light) before light-dark() or dark overrides */
+  --bg-canvas: var(--bg-canvas-light);
+  --bg-surface: var(--bg-surface-light);
+  --bg-surface-2: var(--bg-surface-2-light);
+  --bg-surface-3: var(--bg-surface-3-light);
+  --bg-glass: var(--bg-glass-light);
+
+  --text-primary: var(--text-primary-light);
+  --text-secondary: var(--text-secondary-light);
+  --text-muted: var(--text-muted-light);
+
+  --border-subtle: var(--border-subtle-light);
+  --border-strong: var(--border-strong-light);
+
+  --accent: var(--accent-light);
+  --accent-hover: var(--accent-hover-light);
+  --accent-soft: var(--accent-soft-light);
+  --accent-contrast: var(--accent-contrast-light);
+
+  --success: var(--success-light);
+  --success-soft: var(--success-soft-light);
+  --warning: var(--warning-light);
+  --warning-soft: var(--warning-soft-light);
+  --danger: var(--danger-light);
+  --danger-soft: var(--danger-soft-light);
+  --info: var(--info-light);
+  --info-soft: var(--info-soft-light);
+
+  --scrollbar-track: var(--scrollbar-track-light);
+  --scrollbar-thumb: var(--scrollbar-thumb-light);
+
+  --shadow-xs: var(--shadow-xs-light);
+  --shadow-sm: var(--shadow-sm-light);
+  --shadow-md: var(--shadow-md-light);
+  --shadow-lg: var(--shadow-lg-light);
+
+  --focus-ring: 0 0 0 3px var(--accent-soft), 0 0 0 1.5px var(--accent);
+
+  /* Base color-scheme stays `light dark` so CSS follows OS preference even without JS */
+  color-scheme: light dark;
+}
+
+/* Reflect explicit user override from <meta name="color-scheme"> and data-theme */
+:root[data-theme='light'],
+:root:has(> head > meta[name='color-scheme'][content='light']) {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'],
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
+  color-scheme: dark;
+}
+
+/* System-dark fallback when JS has not pinned light mode */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not(:has(> head > meta[name='color-scheme'][content='light'])) {
+    --bg-canvas: var(--bg-canvas-dark);
+    --bg-surface: var(--bg-surface-dark);
+    --bg-surface-2: var(--bg-surface-2-dark);
+    --bg-surface-3: var(--bg-surface-3-dark);
+    --bg-glass: var(--bg-glass-dark);
+
+    --text-primary: var(--text-primary-dark);
+    --text-secondary: var(--text-secondary-dark);
+    --text-muted: var(--text-muted-dark);
+
+    --border-subtle: var(--border-subtle-dark);
+    --border-strong: var(--border-strong-dark);
+
+    --accent: var(--accent-dark);
+    --accent-hover: var(--accent-hover-dark);
+    --accent-soft: var(--accent-soft-dark);
+    --accent-contrast: var(--accent-contrast-dark);
+
+    --success: var(--success-dark);
+    --success-soft: var(--success-soft-dark);
+    --warning: var(--warning-dark);
+    --warning-soft: var(--warning-soft-dark);
+    --danger: var(--danger-dark);
+    --danger-soft: var(--danger-soft-dark);
+    --info: var(--info-dark);
+    --info-soft: var(--info-soft-dark);
+
+    --scrollbar-track: var(--scrollbar-track-dark);
+    --scrollbar-thumb: var(--scrollbar-thumb-dark);
+
+    --shadow-xs: var(--shadow-xs-dark);
+    --shadow-sm: var(--shadow-sm-dark);
+    --shadow-md: var(--shadow-md-dark);
+    --shadow-lg: var(--shadow-lg-dark);
+
+    --studio-glow-1: rgba(242, 100, 68, 0.095);
+    --studio-glow-2: rgba(34, 197, 139, 0.05);
+    --studio-pattern:
+      linear-gradient(to right, rgba(232, 238, 248, 0.032) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(232, 238, 248, 0.032) 1px, transparent 1px);
+    --studio-pattern-size: 32px 32px;
+  }
+}
+
+/* Explicit dark override (works regardless of OS preference or light-dark() support) */
+:root[data-theme='dark'],
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
+  --bg-canvas: var(--bg-canvas-dark);
+  --bg-surface: var(--bg-surface-dark);
+  --bg-surface-2: var(--bg-surface-2-dark);
+  --bg-surface-3: var(--bg-surface-3-dark);
+  --bg-glass: var(--bg-glass-dark);
+
+  --text-primary: var(--text-primary-dark);
+  --text-secondary: var(--text-secondary-dark);
+  --text-muted: var(--text-muted-dark);
+
+  --border-subtle: var(--border-subtle-dark);
+  --border-strong: var(--border-strong-dark);
+
+  --accent: var(--accent-dark);
+  --accent-hover: var(--accent-hover-dark);
+  --accent-soft: var(--accent-soft-dark);
+  --accent-contrast: var(--accent-contrast-dark);
+
+  --success: var(--success-dark);
+  --success-soft: var(--success-soft-dark);
+  --warning: var(--warning-dark);
+  --warning-soft: var(--warning-soft-dark);
+  --danger: var(--danger-dark);
+  --danger-soft: var(--danger-soft-dark);
+  --info: var(--info-dark);
+  --info-soft: var(--info-soft-dark);
+
+  --scrollbar-track: var(--scrollbar-track-dark);
+  --scrollbar-thumb: var(--scrollbar-thumb-dark);
+
+  --shadow-xs: var(--shadow-xs-dark);
+  --shadow-sm: var(--shadow-sm-dark);
+  --shadow-md: var(--shadow-md-dark);
+  --shadow-lg: var(--shadow-lg-dark);
+
+  --studio-glow-1: rgba(242, 100, 68, 0.095);
+  --studio-glow-2: rgba(34, 197, 139, 0.05);
+  --studio-pattern:
+    linear-gradient(to right, rgba(232, 238, 248, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(232, 238, 248, 0.032) 1px, transparent 1px);
+  --studio-pattern-size: 32px 32px;
+}
+
+/* Native light-dark() tokens automatically track computed color-scheme (including light-pinned subtrees) */
+@supports (color: light-dark(white, black)) {
+  :root {
+    --bg-canvas: light-dark(var(--bg-canvas-light), var(--bg-canvas-dark));
+    --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
+    --bg-surface-2: light-dark(var(--bg-surface-2-light), var(--bg-surface-2-dark));
+    --bg-surface-3: light-dark(var(--bg-surface-3-light), var(--bg-surface-3-dark));
+    --bg-glass: light-dark(var(--bg-glass-light), var(--bg-glass-dark));
+
+    --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+    --text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
+    --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+
+    --border-subtle: light-dark(var(--border-subtle-light), var(--border-subtle-dark));
+    --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+
+    --accent: light-dark(var(--accent-light), var(--accent-dark));
+    --accent-hover: light-dark(var(--accent-hover-light), var(--accent-hover-dark));
+    --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
+    --accent-contrast: light-dark(var(--accent-contrast-light), var(--accent-contrast-dark));
+
+    --success: light-dark(var(--success-light), var(--success-dark));
+    --success-soft: light-dark(var(--success-soft-light), var(--success-soft-dark));
+    --warning: light-dark(var(--warning-light), var(--warning-dark));
+    --warning-soft: light-dark(var(--warning-soft-light), var(--warning-soft-dark));
+    --danger: light-dark(var(--danger-light), var(--danger-dark));
+    --danger-soft: light-dark(var(--danger-soft-light), var(--danger-soft-dark));
+    --info: light-dark(var(--info-light), var(--info-dark));
+    --info-soft: light-dark(var(--info-soft-light), var(--info-soft-dark));
+
+    --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+    --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+  }
+}

@@ -1,0 +1,282 @@
+/* ==========================================================================
+   BibDrop Motion & Micro-interactions
+   Compositor-friendly transforms/opacity; strictly honors reduced motion.
+   ========================================================================== */
+
+@keyframes bibdrop-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bibdrop-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes bibdrop-pulse-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  70% {
+    transform: scale(2.35);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.35);
+    opacity: 0;
+  }
+}
+
+@keyframes bibdrop-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes bibdrop-unlock-sweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes bibdrop-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* View entrance animation */
+.animate-enter {
+  animation: bibdrop-fade-in 180ms var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-enter {
+    animation: bibdrop-fade-up 340ms var(--ease-out) both;
+  }
+
+  .animate-stagger > *:nth-child(1) {
+    animation: bibdrop-fade-up 320ms var(--ease-out) 20ms both;
+  }
+  .animate-stagger > *:nth-child(2) {
+    animation: bibdrop-fade-up 320ms var(--ease-out) 70ms both;
+  }
+  .animate-stagger > *:nth-child(3) {
+    animation: bibdrop-fade-up 320ms var(--ease-out) 120ms both;
+  }
+  .animate-stagger > *:nth-child(4) {
+    animation: bibdrop-fade-up 320ms var(--ease-out) 170ms both;
+  }
+}
+
+/* Subtle interactive elevation & tactile press */
+.card-interactive {
+  transition:
+    border-color var(--duration-base) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard),
+    background-color var(--duration-base) var(--ease-standard);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card-interactive {
+    transition:
+      transform var(--duration-base) var(--ease-out),
+      border-color var(--duration-base) var(--ease-standard),
+      box-shadow var(--duration-base) var(--ease-standard),
+      background-color var(--duration-base) var(--ease-standard);
+  }
+
+  .card-interactive:hover {
+    transform: translateY(-2px);
+  }
+
+  .btn:active:not(:disabled) {
+    transform: translateY(1px) scale(0.985);
+  }
+}
+
+/* Live pulsing status ring (opted in only under no-preference) */
+.live-dot {
+  position: relative;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .live-dot-pulse::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: currentColor;
+    animation: bibdrop-pulse-ring 2.1s var(--ease-out) infinite;
+  }
+}
+
+/* Smooth CapMeter width transition */
+.cap-meter-segment {
+  transition: width 460ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cap-meter-segment {
+    transition: width 120ms linear;
+  }
+}
+
+/* Skeleton shimmer */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-surface-2);
+  border-radius: var(--radius-sm);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--text-primary) 7%, transparent) 50%,
+      transparent 100%
+    );
+    animation: bibdrop-shimmer 1.5s ease-in-out infinite;
+  }
+}
+
+/* Unlock reveal shimmer overlay */
+.unlock-reveal {
+  position: relative;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .unlock-reveal::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 45%;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.35),
+      transparent
+    );
+    animation: bibdrop-unlock-sweep 950ms var(--ease-out) 1 both;
+  }
+}
+
+/* Spinner utility */
+.spin-icon {
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spin-icon {
+    animation: bibdrop-spin 0.85s linear infinite;
+  }
+}
+
+/* Native <dialog> Top-Layer Entry & Exit Animation
+   Follows modern-web-guidance `animate-to-from-top-layer`:
+   - `overlay` + `display` transitioned with separate `transition-behavior: allow-discrete`
+   - `@starting-style` for native entry
+   - `:where(:not([data-closing]))` selector enables smooth exit fallback on Firefox/Safari */
+dialog.modal {
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 220ms;
+  transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.modal {
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+dialog.modal[open]:where(:not([data-closing])) {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.modal[open]:where(:not([data-closing])) {
+    transform: translateY(0) scale(1);
+
+    @starting-style {
+      transform: translateY(8px) scale(0.97);
+    }
+  }
+}
+
+dialog.modal::backdrop {
+  background-color: rgba(11, 13, 16, 0);
+  backdrop-filter: blur(0px);
+  transition-property: background-color, backdrop-filter, display, overlay;
+  transition-duration: 220ms;
+  transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+}
+
+dialog.modal[open]:where(:not([data-closing]))::backdrop {
+  background-color: rgba(11, 13, 16, 0.56);
+  backdrop-filter: blur(4px);
+
+  @starting-style {
+    background-color: rgba(11, 13, 16, 0);
+    backdrop-filter: blur(0px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.modal,
+  dialog.modal::backdrop {
+    transition-duration: 100ms;
+  }
+}
+
+/* Toast entrance */
+.toast {
+  animation: bibdrop-fade-in 160ms var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    animation: bibdrop-fade-up 240ms var(--ease-out) both;
+  }
+}

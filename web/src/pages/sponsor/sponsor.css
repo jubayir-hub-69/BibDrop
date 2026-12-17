@@ -1,0 +1,840 @@
+/* ==========================================================================
+   BibDrop Sponsor Console Styles
+   Strictly semantic CSS tokens — full Light / Dark / System & Print parity.
+   ========================================================================== */
+
+.sponsor-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* ---- Auth Gate Card ---- */
+.sponsor-auth-wrap {
+  max-width: 460px;
+  margin-inline: auto;
+  padding-block: clamp(1.25rem, 4vw, 3rem);
+  width: 100%;
+}
+
+.sponsor-auth-card {
+  overflow: hidden;
+}
+
+.sponsor-auth-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sponsor-password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.sponsor-password-wrap .input {
+  padding-inline-end: 44px;
+}
+
+.sponsor-password-toggle {
+  position: absolute;
+  inset-inline-end: 4px;
+  min-width: 34px;
+  min-height: 34px;
+}
+
+/* Post-interaction form validation (modern-web-guidance: validate-input-after-interaction) */
+.sponsor-form .input:user-invalid,
+.sponsor-form .select:user-invalid,
+.sponsor-form .textarea:user-invalid,
+.sponsor-form .input[aria-invalid='true'],
+.sponsor-form .select[aria-invalid='true'],
+.sponsor-form .textarea[aria-invalid='true'] {
+  border-color: var(--danger);
+  background-color: color-mix(in srgb, var(--danger-soft) 55%, var(--bg-surface));
+}
+
+.sponsor-form .input:user-valid:not(:placeholder-shown),
+.sponsor-form .textarea:user-valid:not(:placeholder-shown) {
+  border-color: color-mix(in srgb, var(--success) 55%, var(--border-strong));
+}
+
+.sponsor-field-error {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: var(--text-xs);
+  color: var(--danger);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.sponsor-field-error svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* ---- Console Header Bar ---- */
+.sponsor-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.sponsor-header-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sponsor-event-picker {
+  min-width: min(100%, 250px);
+  max-width: 340px;
+}
+
+.sponsor-event-picker .select {
+  min-height: 40px;
+  padding-block: 7px;
+  font-weight: 500;
+}
+
+/* ---- Top Overview Grid ---- */
+.sponsor-overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: stretch;
+}
+
+@media (max-width: 960px) {
+  .sponsor-overview-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sponsor-overview-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.sponsor-overview-card .card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  flex: 1;
+}
+
+.sponsor-event-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.sponsor-metrics-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--space-3);
+}
+
+.sponsor-mini-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-2);
+}
+
+.sponsor-mini-stat-btn {
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+
+.sponsor-mini-stat-btn:hover {
+  border-color: var(--warning);
+  background: var(--warning-soft);
+}
+
+.sponsor-mini-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.sponsor-mini-value {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.sponsor-mini-sub {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fiber Node & Reconciler specifics */
+.sponsor-node-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+@media (max-width: 520px) {
+  .sponsor-node-kv-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sponsor-node-pubkey {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-2);
+  font-size: var(--text-xs);
+}
+
+.sponsor-reconciler-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-2);
+  margin-top: auto;
+}
+
+.sponsor-reconciler-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.sponsor-reconciler-stats strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+/* ---- Accessible Workspace Tabs (modern-web-guidance: tabs) ---- */
+.sponsor-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.sponsor-tablist {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--border-subtle);
+  overflow-x: auto;
+  scroll-snap-type: inline proximity;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sponsor-tab {
+  position: relative;
+  flex: none;
+  scroll-snap-align: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 16px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  /* Keep constant font-weight across selected/unselected to prevent width jitter */
+  font-weight: 600;
+  white-space: nowrap;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  transition:
+    color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+
+.sponsor-tab:hover {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--bg-surface-2) 70%, transparent);
+}
+
+.sponsor-tab[aria-selected='true'] {
+  color: var(--text-primary);
+}
+
+/* Draw selected indicator with border on ::after so Forced Colors mode preserves it */
+.sponsor-tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset-inline: 10px;
+  inset-block-end: 0;
+  border-block-end: 2.5px solid var(--accent);
+  border-radius: var(--radius-full);
+}
+
+.sponsor-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg-surface-3);
+  color: var(--text-secondary);
+}
+
+.sponsor-tab-count-alert {
+  background: var(--warning-soft);
+  color: var(--warning);
+  border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
+}
+
+.sponsor-tabpanel {
+  outline: none;
+}
+
+/* ---- Filter & Toolbar Layouts ---- */
+.sponsor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.sponsor-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: min(100%, 260px);
+}
+
+.sponsor-search-wrap {
+  position: relative;
+  flex: 1 1 220px;
+  max-width: 340px;
+}
+
+.sponsor-search-icon {
+  position: absolute;
+  inset-inline-start: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.sponsor-search-wrap .input {
+  padding-inline-start: 34px;
+  min-height: 38px;
+}
+
+.sponsor-filter-select {
+  width: auto;
+  min-width: 155px;
+  min-height: 38px;
+  padding-block: 6px;
+}
+
+/* ---- Responsive Tables (modern-web-guidance: responsive-table) ---- */
+.sponsor-table-region {
+  width: 100%;
+  overflow: auto;
+  max-block-size: min(640px, 72dvh);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  container-type: inline-size;
+}
+
+.sponsor-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-sm);
+}
+
+.sponsor-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+
+.sponsor-table th {
+  text-align: left;
+  padding: 11px 14px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  background: var(--bg-surface-2);
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.sponsor-table tbody th {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+
+.sponsor-table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  vertical-align: middle;
+  background: var(--bg-surface);
+}
+
+.sponsor-table tbody tr:last-child th,
+.sponsor-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.sponsor-table tbody tr:hover th,
+.sponsor-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--bg-surface-2) 65%, var(--bg-surface));
+}
+
+.sponsor-row-clickable {
+  cursor: pointer;
+}
+
+/* Stacked card fallback on narrow containers (< 660px) */
+@container (width < 660px) {
+  .sponsor-table-region {
+    max-block-size: none;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+  }
+
+  .sponsor-table,
+  .sponsor-table tbody,
+  .sponsor-table tr,
+  .sponsor-table tbody th,
+  .sponsor-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .sponsor-table thead {
+    display: none;
+  }
+
+  .sponsor-table tr {
+    margin-block-end: var(--space-3);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    overflow: hidden;
+  }
+
+  .sponsor-table tbody th {
+    background: var(--bg-surface-2);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 10px 14px;
+  }
+
+  .sponsor-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border-subtle);
+    text-align: right;
+  }
+
+  .sponsor-table td::before {
+    content: attr(data-label);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    text-align: left;
+    flex-shrink: 0;
+  }
+
+  .sponsor-table td:last-child {
+    border-bottom: 0;
+  }
+}
+
+/* Cell helpers */
+.sponsor-cell-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sponsor-cell-primary {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.sponsor-cell-sub {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.sponsor-mono-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.sponsor-actions-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+/* ---- Offers Thumbnail & Grid ---- */
+.sponsor-offer-thumb {
+  width: 56px;
+  height: 42px;
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sponsor-offer-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sponsor-offer-card {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Off-screen rendering optimization for trailing heavy offer/QR cards */
+.sponsor-deferred-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 280px;
+}
+
+.sponsor-offer-card-media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: var(--bg-surface-2);
+  border-bottom: 1px solid var(--border-subtle);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sponsor-offer-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sponsor-offer-card-badge {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+}
+
+/* ---- Forms inside Modals ---- */
+.sponsor-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+@media (max-width: 560px) {
+  .sponsor-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sponsor-form-span-2 {
+  grid-column: 1 / -1;
+}
+
+.sponsor-segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  gap: 3px;
+}
+
+.sponsor-segmented-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 7px 14px;
+  border-radius: var(--radius-xs);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.sponsor-segmented-btn[aria-pressed='true'] {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-xs);
+}
+
+.sponsor-checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-2);
+  cursor: pointer;
+}
+
+.sponsor-checkbox-row input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+/* ---- Detail Key-Value List ---- */
+.sponsor-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+@media (max-width: 540px) {
+  .sponsor-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sponsor-detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-2);
+  min-width: 0;
+}
+
+.sponsor-detail-item-full {
+  grid-column: 1 / -1;
+}
+
+.sponsor-detail-key {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.sponsor-detail-val {
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+/* ---- Secret One-Time Reveal Box ---- */
+.sponsor-secret-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--warning) 40%, var(--border-subtle));
+  background: var(--bg-surface-2);
+}
+
+.sponsor-code-block {
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-primary);
+  overflow-x: auto;
+  word-break: break-all;
+}
+
+/* ---- Assign Offers Checklist ---- */
+.sponsor-offer-pick-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 340px;
+  overflow-y: auto;
+  padding-inline-end: 2px;
+}
+
+.sponsor-offer-pick-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+
+.sponsor-offer-pick-item:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-surface-2);
+}
+
+.sponsor-offer-pick-item[data-selected='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* ---- Ledger Signed Deltas & Invariant Card ---- */
+.sponsor-delta-pos {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.sponsor-delta-neg {
+  color: var(--warning);
+  font-weight: 600;
+}
+
+.sponsor-delta-zero {
+  color: var(--text-muted);
+}
+
+.sponsor-invariant-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--space-3);
+}
+
+/* ---- Issued QR Modal & Dedicated Multi-Page Print Sheet ---- */
+.sponsor-qr-card-bib {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.sponsor-qr-card-label {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.sponsor-qr-link-mask {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  word-break: break-all;
+}
+
+.sponsor-print-only {
+  display: none;
+}
+
+.sponsor-print-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: 4mm;
+  margin-bottom: 5mm;
+  border-bottom: 1px solid #222222;
+}
+
+@media print {
+  .sponsor-page[data-qr-print-active='true'] .sponsor-screen-chrome {
+    display: none !important;
+  }
+
+  .sponsor-page[data-qr-print-active='true'] dialog.modal,
+  .sponsor-page[data-qr-print-active='true'] dialog.modal::backdrop {
+    display: none !important;
+  }
+
+  .sponsor-page[data-qr-print-active='true'] .sponsor-print-only {
+    display: block !important;
+  }
+
+  .sponsor-qr-card-bib {
+    color: #000000 !important;
+  }
+
+  .sponsor-qr-card-label {
+    color: #222222 !important;
+  }
+}
