@@ -1,8 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "npm ci",
-  "buildCommand": "npm run build -w @bibdrop/shared && npm run build -w @bibdrop/web",
-  "outputDirectory": "web/dist",
   "rewrites": [
     {
       "source": "/((?!api/).*)",
