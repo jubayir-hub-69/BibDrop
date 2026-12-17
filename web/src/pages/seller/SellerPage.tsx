@@ -131,7 +131,7 @@ export function SellerPage() {
           if (isGalleryOfflineError(err)) {
             setView({
               phase: 'offline',
-              reason: 'Seller Gallery service (:4020) is offline or unreachable',
+              reason: 'Local seller gallery not connected on :4020',
               lastCheckedAtMs: Date.now(),
             });
             return;
@@ -144,7 +144,7 @@ export function SellerPage() {
         }
         setView({
           phase: 'offline',
-          reason: err instanceof Error ? err.message : 'Seller Gallery service is unreachable',
+          reason: 'Local seller gallery not connected on :4020',
           lastCheckedAtMs: Date.now(),
         });
       } finally {
@@ -161,7 +161,7 @@ export function SellerPage() {
     resetDashboardData();
     setView({
       phase: 'offline',
-      reason: 'Seller Gallery service (:4020) stopped or became unreachable',
+      reason: 'Local seller gallery not connected on :4020',
       lastCheckedAtMs: Date.now(),
     });
   }, [resetDashboardData]);

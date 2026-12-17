@@ -17,6 +17,9 @@ const SponsorPage = lazy(() =>
 const SellerPage = lazy(() =>
   import('./pages/seller/SellerPage').then((m) => ({ default: m.SellerPage })),
 );
+const DocsPage = lazy(() =>
+  import('./pages/docs/DocsPage').then((m) => ({ default: m.DocsPage })),
+);
 
 function RouteLoadingFallback() {
   return (
@@ -60,6 +63,7 @@ export function App() {
                 <Route path="/claim" element={<ClaimPage />} />
                 <Route path="/sponsor" element={<SponsorPage />} />
                 <Route path="/seller" element={<SellerPage />} />
+                <Route path="/docs" element={<DocsPage />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>

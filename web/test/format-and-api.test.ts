@@ -278,6 +278,17 @@ describe('http.ts envelope parsing and fetch wrapper', () => {
           status: 200,
           headers: { 'Content-Type': 'text/html' },
         }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'NOT_FOUND',
+              message: 'The page could not be found.',
+            },
+          }),
+          { status: 404, headers: { 'Content-Type': 'application/json' } },
+        ),
       );
 
     vi.stubGlobal('fetch', fetchMock);
@@ -290,8 +301,17 @@ describe('http.ts envelope parsing and fetch wrapper', () => {
 
     const offline = await getGalleryHealth();
     expect(offline.online).toBe(false);
+    if (!offline.online) {
+      expect(offline.reason).toBe('Local seller gallery not connected on :4020');
+    }
 
     const htmlFallback = await getGalleryHealth();
     expect(htmlFallback.online).toBe(false);
+
+    const static404 = await getGalleryHealth();
+    expect(static404.online).toBe(false);
+    if (!static404.online) {
+      expect(static404.reason).toBe('Local seller gallery not connected on :4020');
+    }
   });
 });

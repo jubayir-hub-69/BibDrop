@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  BookOpen,
   Camera,
   KeyRound,
   RefreshCw,
@@ -234,6 +235,10 @@ export function HomePage() {
           <Link to="/seller" className="btn btn-ghost btn-lg">
             <Camera size={18} aria-hidden="true" />
             <span>Seller Gallery</span>
+          </Link>
+          <Link to="/docs" className="btn btn-ghost btn-lg">
+            <BookOpen size={18} aria-hidden="true" />
+            <span>Architecture &amp; Proof</span>
           </Link>
         </div>
       </section>

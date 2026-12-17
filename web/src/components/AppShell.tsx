@@ -16,6 +16,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { to: '/claim', label: 'Runner Claim' },
   { to: '/sponsor', label: 'Sponsor Console' },
   { to: '/seller', label: 'Seller Gallery' },
+  { to: '/docs', label: 'Architecture' },
 ];
 
 export interface AppShellProps {

@@ -47,16 +47,24 @@ export async function getGalleryHealth(signal?: AbortSignal): Promise<GalleryHea
       throw err;
     }
     if (isApiClientError(err)) {
+      const isDisconnected =
+        err.networkError ||
+        err.status === 404 ||
+        err.status === 502 ||
+        err.status === 503 ||
+        err.status === 504 ||
+        (err.status === 500 && err.code === 'SERVER_ERROR');
+
       return {
         online: false,
-        reason: err.networkError
-          ? 'Seller Gallery service is offline or unreachable'
+        reason: isDisconnected
+          ? 'Local seller gallery not connected on :4020'
           : err.message,
       };
     }
     return {
       online: false,
-      reason: err instanceof Error ? err.message : 'Seller Gallery service is offline',
+      reason: 'Local seller gallery not connected on :4020',
     };
   }
 }
