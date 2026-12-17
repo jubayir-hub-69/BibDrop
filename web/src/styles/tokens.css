@@ -112,6 +112,13 @@
   --info-soft-light: rgba(37, 99, 235, 0.1);
   --info-soft-dark: rgba(96, 165, 250, 0.15);
 
+  /* Official BibDrop Brand Tokens (for cryptographic & protocol highlights) */
+  --brand-navy: #101729;
+  --brand-blue-light: #1d5bf6;
+  --brand-blue-dark: #6e95ff;
+  --brand-blue-soft-light: rgba(29, 91, 246, 0.1);
+  --brand-blue-soft-dark: rgba(110, 149, 255, 0.15);
+
   /* Scrollbar colors */
   --scrollbar-track-light: #f1efe9;
   --scrollbar-track-dark: #11151b;
@@ -164,6 +171,8 @@
   --danger-soft: var(--danger-soft-light);
   --info: var(--info-light);
   --info-soft: var(--info-soft-light);
+  --brand-blue: var(--brand-blue-light);
+  --brand-blue-soft: var(--brand-blue-soft-light);
 
   --scrollbar-track: var(--scrollbar-track-light);
   --scrollbar-thumb: var(--scrollbar-thumb-light);
@@ -219,6 +228,8 @@
     --danger-soft: var(--danger-soft-dark);
     --info: var(--info-dark);
     --info-soft: var(--info-soft-dark);
+    --brand-blue: var(--brand-blue-dark);
+    --brand-blue-soft: var(--brand-blue-soft-dark);
 
     --scrollbar-track: var(--scrollbar-track-dark);
     --scrollbar-thumb: var(--scrollbar-thumb-dark);
@@ -266,6 +277,8 @@
   --danger-soft: var(--danger-soft-dark);
   --info: var(--info-dark);
   --info-soft: var(--info-soft-dark);
+  --brand-blue: var(--brand-blue-dark);
+  --brand-blue-soft: var(--brand-blue-soft-dark);
 
   --scrollbar-track: var(--scrollbar-track-dark);
   --scrollbar-thumb: var(--scrollbar-thumb-dark);
@@ -312,6 +325,8 @@
     --danger-soft: light-dark(var(--danger-soft-light), var(--danger-soft-dark));
     --info: light-dark(var(--info-light), var(--info-dark));
     --info-soft: light-dark(var(--info-soft-light), var(--info-soft-dark));
+    --brand-blue: light-dark(var(--brand-blue-light), var(--brand-blue-dark));
+    --brand-blue-soft: light-dark(var(--brand-blue-soft-light), var(--brand-blue-soft-dark));
 
     --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
     --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));

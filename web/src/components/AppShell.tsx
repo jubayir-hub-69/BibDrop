@@ -128,8 +128,11 @@ export function AppShell({ children }: AppShellProps) {
 
       <footer className="app-footer no-print">
         <div className="container app-footer-inner">
-          <span>
-            BibDrop — Sponsor-funded race photo delivery unlocked via Nervos Fiber HTLC preimage.
+          <span className="app-footer-brand">
+            <BrandMark size={18} />
+            <span>
+              BibDrop — Sponsor-funded race photo delivery unlocked via Nervos Fiber HTLC preimage.
+            </span>
           </span>
           <span
             className={`mono app-footer-status app-footer-status-${apiStatus}`}

@@ -30,6 +30,7 @@ import type {
   PassAdminDto,
   PassFilterStatus,
 } from '../../api/types';
+import { BrandMark } from '../../components/BrandMark';
 import { CopyButton } from '../../components/CopyButton';
 import { EmptyState } from '../../components/EmptyState';
 import { Modal } from '../../components/Modal';
@@ -291,6 +292,15 @@ export function IssuedPassesQrModal({
               className={`qr-print-card${idx >= 6 ? ' sponsor-deferred-card' : ''}`}
             >
               <div>
+                <div
+                  className="cluster-sm"
+                  style={{ justifyContent: 'center', marginBottom: 4, gap: 6 }}
+                >
+                  <BrandMark size={18} />
+                  <span className="text-xs text-muted" style={{ fontWeight: 700 }}>
+                    BibDrop
+                  </span>
+                </div>
                 <div className="sponsor-qr-card-bib">Bib #{pass.bibNumber}</div>
                 {pass.runnerLabel ? (
                   <div className="sponsor-qr-card-label">{pass.runnerLabel}</div>

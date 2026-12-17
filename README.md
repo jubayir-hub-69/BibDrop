@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="web/public/bibdrop-logo.png" width="76" height="76" alt="BibDrop logo" />
+</p>
+
 # BibDrop
 
 **Sponsor-funded race photo delivery on Nervos Fiber Network: Fiber pays the photographer and releases the secret needed to unlock the selected photo. If the file needs repair after payment, the sponsor isn't charged again for that claim.**

@@ -1,65 +1,115 @@
-import { Pause, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { useState } from 'react';
+import {
+  type DiagramEdgeKey,
+  type DiagramNodeKey,
+  WIRE_STEPS,
+  type WireStep,
+} from './docs-data';
 
-type ProtocolPhase = 'all' | 'stage' | 'unlock' | 'repeat';
+export function HtlcWireInspector() {
+  const [stepNum, setStepNum] = useState<number>(1);
+  const [paused, setPaused] = useState<boolean>(false);
 
-const PHASE_OPTIONS: readonly { id: ProtocolPhase; label: string }[] = [
-  { id: 'all', label: 'All Phases' },
-  { id: 'stage', label: '01 Stage & Seal' },
-  { id: 'unlock', label: '02 Fiber HTLC Unlock' },
-  { id: 'repeat', label: '03 Free Re-Download' },
-];
+  const current: WireStep = WIRE_STEPS[stepNum - 1] ?? WIRE_STEPS[0]!;
 
-export function ProtocolDiagramSvg() {
-  const [phase, setPhase] = useState<ProtocolPhase>('all');
-  const [paused, setPaused] = useState(false);
+  const nodeActive = (key: DiagramNodeKey) => current.activeNodes.includes(key);
+  const edgeActive = (key: DiagramEdgeKey) => current.activeEdges.includes(key);
 
-  const stageActive = phase === 'all' || phase === 'stage';
-  const unlockActive = phase === 'all' || phase === 'unlock';
-  const repeatActive = phase === 'all' || phase === 'repeat';
+  const handlePrev = () => setStepNum((n) => (n > 1 ? n - 1 : WIRE_STEPS.length));
+  const handleNext = () => setStepNum((n) => (n < WIRE_STEPS.length ? n + 1 : 1));
 
   return (
-    <div className="card docs-diagram-card">
-      <div className="docs-diagram-toolbar">
-        <div className="docs-phase-tabs" role="group" aria-label="Protocol phase inspector">
-          {PHASE_OPTIONS.map((opt) => (
+    <div className="docs-interactive-surface">
+      <div className="docs-surface-toolbar">
+        <div className="wire-step-heading">
+          <span className="wire-step-badge mono tnum">
+            {current.code} / 0{WIRE_STEPS.length}
+          </span>
+          <span className="wire-phase-chip">{current.phaseLabel}</span>
+          <h3 className="docs-surface-title">{current.title}</h3>
+        </div>
+
+        <div className="wire-toolbar-actions">
+          <div className="wire-stepper-btns">
             <button
-              key={opt.id}
               type="button"
-              className="docs-phase-tab"
-              aria-pressed={phase === opt.id}
-              onClick={() => setPhase(opt.id)}
+              className="btn btn-secondary btn-sm"
+              onClick={handlePrev}
+              aria-label="Previous protocol step"
             >
-              {opt.label}
+              <ChevronLeft size={14} aria-hidden="true" />
+              <span>Prev</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={handleNext}
+              aria-label="Next protocol step"
+            >
+              <span>Next</span>
+              <ChevronRight size={14} aria-hidden="true" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => setPaused((p) => !p)}
+          >
+            {paused ? (
+              <>
+                <Play size={14} aria-hidden="true" />
+                <span>Play motion</span>
+              </>
+            ) : (
+              <>
+                <Pause size={14} aria-hidden="true" />
+                <span>Pause motion</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Step Scrubber Rail */}
+      <div className="wire-scrubber-bar">
+        <label htmlFor="htlc-wire-range" className="sr-only">
+          Select HTLC protocol step (1 to {WIRE_STEPS.length})
+        </label>
+        <input
+          id="htlc-wire-range"
+          type="range"
+          min={1}
+          max={WIRE_STEPS.length}
+          step={1}
+          value={stepNum}
+          aria-valuetext={`${current.code}: ${current.title}`}
+          onChange={(e) => setStepNum(Number(e.target.value))}
+          className="wire-range-input"
+        />
+        <div className="wire-step-dots" aria-hidden="true">
+          {WIRE_STEPS.map((s) => (
+            <button
+              key={s.step}
+              type="button"
+              tabIndex={-1}
+              className={`wire-dot-btn mono tnum ${s.step === stepNum ? 'is-current' : ''}`}
+              onClick={() => setStepNum(s.step)}
+            >
+              0{s.step}
             </button>
           ))}
         </div>
-
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          onClick={() => setPaused((p) => !p)}
-        >
-          {paused ? (
-            <>
-              <Play size={14} aria-hidden="true" />
-              <span>Play animation</span>
-            </>
-          ) : (
-            <>
-              <Pause size={14} aria-hidden="true" />
-              <span>Pause animation</span>
-            </>
-          )}
-        </button>
       </div>
 
+      {/* Synchronized Inline SVG Diagram */}
       <div className="docs-diagram-stage" data-paused={paused ? 'true' : 'false'}>
         <svg
           className="docs-protocol-svg docs-protocol-svg-desktop"
           viewBox="0 0 1060 364"
           role="img"
-          aria-label="BibDrop three-party Fiber Network HTLC preimage unlock architecture diagram showing Seller Gallery, Seller fnn node, Sponsor API with SQLite WAL, Sponsor fnn node, and Runner browser."
+          aria-label={`BibDrop architecture diagram focused on ${current.code}: ${current.title}`}
         >
           <defs>
             <marker
@@ -71,7 +121,7 @@ export function ProtocolDiagramSvg() {
               markerHeight="6"
               orient="auto-start-reverse"
             >
-              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--info)" />
+              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--brand-blue)" />
             </marker>
             <marker
               id="bibdrop-arrow-htlc"
@@ -107,7 +157,7 @@ export function ProtocolDiagramSvg() {
           </text>
 
           {/* Node 1: Seller Gallery :4020 (Stoppable) */}
-          <g className={!stageActive ? 'svg-node-dim' : undefined}>
+          <g className={!nodeActive('sellerGallery') ? 'svg-node-dim' : undefined}>
             <rect
               x="32"
               y="58"
@@ -120,22 +170,16 @@ export function ProtocolDiagramSvg() {
               Seller Gallery / CLI
             </text>
             <text x="48" y="104" className="svg-subtitle">
-              :4020 · Stoppable after stage
+              {stepNum === 3 ? ':4020 · STOPPED (gallery outage)' : ':4020 · Stoppable after stage'}
             </text>
             <text x="48" y="126" className="svg-badge-text">
               EXIF strip · WebP · AES-256-GCM
             </text>
-            <circle
-              cx="248"
-              cy="78"
-              r="4.5"
-              fill="var(--warning)"
-              className="svg-pulse-dot"
-            />
+            <circle cx="248" cy="78" r="4.5" fill="var(--warning)" className="svg-pulse-dot" />
           </g>
 
           {/* Node 2: Seller Fiber fnn :8229 */}
-          <g className={!stageActive && !unlockActive ? 'svg-node-dim' : undefined}>
+          <g className={!nodeActive('sellerFnn') ? 'svg-node-dim' : undefined}>
             <rect
               x="32"
               y="214"
@@ -156,17 +200,11 @@ export function ProtocolDiagramSvg() {
             <text x="48" y="297" className="svg-badge-text">
               Fulfill TLC -&gt; reveal preimage
             </text>
-            <circle
-              cx="248"
-              cy="234"
-              r="4.5"
-              fill="var(--accent)"
-              className="svg-pulse-dot"
-            />
+            <circle cx="248" cy="234" r="4.5" fill="var(--accent)" className="svg-pulse-dot" />
           </g>
 
           {/* Node 3: Sponsor API + SQLite WAL :4000 */}
-          <g>
+          <g className={!nodeActive('sponsorApi') ? 'svg-node-dim' : undefined}>
             <rect
               x="416"
               y="58"
@@ -182,22 +220,16 @@ export function ProtocolDiagramSvg() {
               :4000 · BEGIN IMMEDIATE Ledger
             </text>
             <text x="432" y="126" className="svg-badge-text">
-              Hard tCKB cap · Encrypted blobs
+              Sponsor-side cap · Ciphertext blobs
             </text>
             <text x="432" y="143" className="svg-badge-text">
               Sealed preimage · SSE live bus
             </text>
-            <circle
-              cx="648"
-              cy="78"
-              r="4.5"
-              fill="var(--success)"
-              className="svg-pulse-dot"
-            />
+            <circle cx="648" cy="78" r="4.5" fill="var(--success)" className="svg-pulse-dot" />
           </g>
 
           {/* Node 4: Sponsor Fiber fnn :8227 */}
-          <g className={!unlockActive ? 'svg-node-dim' : undefined}>
+          <g className={!nodeActive('sponsorFnn') ? 'svg-node-dim' : undefined}>
             <rect
               x="416"
               y="214"
@@ -218,17 +250,11 @@ export function ProtocolDiagramSvg() {
             <text x="432" y="297" className="svg-badge-text">
               get_payment -&gt; RocksDB preimage
             </text>
-            <circle
-              cx="648"
-              cy="234"
-              r="4.5"
-              fill="var(--accent)"
-              className="svg-pulse-dot"
-            />
+            <circle cx="648" cy="234" r="4.5" fill="var(--accent)" className="svg-pulse-dot" />
           </g>
 
           {/* Node 5: Runner Browser /claim */}
-          <g className={!unlockActive && !repeatActive ? 'svg-node-dim' : undefined}>
+          <g className={!nodeActive('runner') ? 'svg-node-dim' : undefined}>
             <rect
               x="792"
               y="102"
@@ -247,7 +273,7 @@ export function ProtocolDiagramSvg() {
               1. Scrub #token -&gt; HttpOnly cookie
             </text>
             <text x="808" y="191" className="svg-badge-text">
-              2. Pick angle -&gt; POST /api/claim
+              2. Pick shot -&gt; POST /api/claim
             </text>
             <text x="808" y="209" className="svg-badge-text">
               3. SSE unlock -&gt; Master JPEG
@@ -257,22 +283,22 @@ export function ProtocolDiagramSvg() {
             </text>
           </g>
 
-          {/* Flow 1A: Seller Gallery -> Seller fnn (new_invoice) */}
+          {/* Flow 1A: Seller Gallery -> Seller fnn */}
           <path d="M 150 152 L 150 210" className="svg-track" />
           <path
             d="M 150 152 L 150 210"
-            className={`svg-flow svg-flow-stage svg-flow-forward ${!stageActive ? 'svg-flow-dim' : ''}`}
+            className={`svg-flow svg-flow-stage svg-flow-forward ${!edgeActive('galleryToFnn') ? 'svg-flow-dim' : ''}`}
             markerEnd="url(#bibdrop-arrow-stage)"
           />
           <text x="162" y="185" className="svg-badge-text">
             new_invoice
           </text>
 
-          {/* Flow 1B: Seller Gallery -> Sponsor API (multipart stage, NO preimage) */}
+          {/* Flow 1B: Seller Gallery -> Sponsor API */}
           <path d="M 268 104 L 410 104" className="svg-track" />
           <path
             d="M 268 104 L 410 104"
-            className={`svg-flow svg-flow-stage svg-flow-forward ${!stageActive ? 'svg-flow-dim' : ''}`}
+            className={`svg-flow svg-flow-stage svg-flow-forward ${!edgeActive('galleryToApi') ? 'svg-flow-dim' : ''}`}
             markerEnd="url(#bibdrop-arrow-stage)"
           />
           <text x="342" y="92" textAnchor="middle" className="svg-badge-text">
@@ -282,17 +308,17 @@ export function ProtocolDiagramSvg() {
             + signed invoice
           </text>
 
-          {/* Flow 2A: Sponsor API <-> Sponsor fnn (send_payment / get_payment) */}
+          {/* Flow 2A: Sponsor API <-> Sponsor fnn */}
           <path d="M 522 162 L 522 210" className="svg-track" />
           <path
             d="M 522 162 L 522 210"
-            className={`svg-flow svg-flow-htlc svg-flow-forward ${!unlockActive ? 'svg-flow-dim' : ''}`}
+            className={`svg-flow svg-flow-htlc svg-flow-forward ${!edgeActive('apiToSponsorFnn') ? 'svg-flow-dim' : ''}`}
             markerEnd="url(#bibdrop-arrow-htlc)"
           />
           <path d="M 560 210 L 560 162" className="svg-track" />
           <path
             d="M 560 210 L 560 162"
-            className={`svg-flow svg-flow-unlock svg-flow-forward ${!unlockActive ? 'svg-flow-dim' : ''}`}
+            className={`svg-flow svg-flow-unlock svg-flow-forward ${!edgeActive('sponsorFnnToApi') ? 'svg-flow-dim' : ''}`}
             markerEnd="url(#bibdrop-arrow-unlock)"
           />
           <text x="510" y="190" textAnchor="end" className="svg-badge-text">
@@ -302,11 +328,11 @@ export function ProtocolDiagramSvg() {
             preimage
           </text>
 
-          {/* Flow 2B: Sponsor fnn <-> Seller fnn (Fiber HTLC channel) */}
+          {/* Flow 2B: Sponsor fnn <-> Seller fnn */}
           <path d="M 412 248 L 274 248" className="svg-track" />
           <path
             d="M 412 248 L 274 248"
-            className={`svg-flow svg-flow-htlc svg-flow-forward ${!unlockActive ? 'svg-flow-dim' : ''}`}
+            className={`svg-flow svg-flow-htlc svg-flow-forward ${!edgeActive('sponsorToSellerFnn') ? 'svg-flow-dim' : ''}`}
             markerEnd="url(#bibdrop-arrow-htlc)"
           />
           <text x="342" y="236" textAnchor="middle" className="svg-badge-text">
@@ -316,7 +342,7 @@ export function ProtocolDiagramSvg() {
           <path d="M 274 282 L 412 282" className="svg-track" />
           <path
             d="M 274 282 L 412 282"
-            className={`svg-flow svg-flow-unlock svg-flow-forward ${!unlockActive ? 'svg-flow-dim' : ''}`}
+            className={`svg-flow svg-flow-unlock svg-flow-forward ${!edgeActive('sellerToSponsorFnn') ? 'svg-flow-dim' : ''}`}
             markerEnd="url(#bibdrop-arrow-unlock)"
           />
           <text x="342" y="301" textAnchor="middle" className="svg-badge-text">
@@ -327,17 +353,17 @@ export function ProtocolDiagramSvg() {
           <path d="M 786 138 L 674 138" className="svg-track" />
           <path
             d="M 786 138 L 674 138"
-            className={`svg-flow svg-flow-htlc svg-flow-forward ${!unlockActive ? 'svg-flow-dim' : ''}`}
+            className={`svg-flow svg-flow-htlc svg-flow-forward ${!edgeActive('runnerToApi') ? 'svg-flow-dim' : ''}`}
             markerEnd="url(#bibdrop-arrow-htlc)"
           />
           <text x="730" y="126" textAnchor="middle" className="svg-badge-text">
-            POST /claim
+            redeem / claim
           </text>
 
           <path d="M 674 182 L 786 182" className="svg-track" />
           <path
             d="M 674 182 L 786 182"
-            className={`svg-flow svg-flow-unlock svg-flow-forward ${!unlockActive && !repeatActive ? 'svg-flow-dim' : ''}`}
+            className={`svg-flow svg-flow-unlock svg-flow-forward ${!edgeActive('apiToRunner') ? 'svg-flow-dim' : ''}`}
             markerEnd="url(#bibdrop-arrow-unlock)"
           />
           <text x="730" y="201" textAnchor="middle" className="svg-badge-text">
@@ -348,12 +374,12 @@ export function ProtocolDiagramSvg() {
           </text>
         </svg>
 
-        {/* Mobile-native vertical SVG diagram (<= 679px): 100% visible with zero horizontal scroll */}
+        {/* Mobile-native vertical SVG diagram (<= 679px) */}
         <svg
           className="docs-protocol-svg docs-protocol-svg-mobile"
           viewBox="0 0 344 584"
           role="img"
-          aria-label="Mobile vertical BibDrop HTLC preimage unlock architecture diagram showing Seller Custody Boundary, Sponsor API and Fiber node, and Runner browser."
+          aria-label={`Mobile BibDrop protocol diagram focused on ${current.code}: ${current.title}`}
         >
           <defs>
             <marker
@@ -365,7 +391,7 @@ export function ProtocolDiagramSvg() {
               markerHeight="6"
               orient="auto-start-reverse"
             >
-              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--info)" />
+              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--brand-blue)" />
             </marker>
             <marker
               id="bibdrop-m-arrow-htlc"
@@ -391,14 +417,12 @@ export function ProtocolDiagramSvg() {
             </marker>
           </defs>
 
-          {/* Seller Custody Boundary */}
           <rect x="8" y="8" width="328" height="202" rx="14" className="svg-boundary-zone" />
           <text x="20" y="28" className="svg-boundary-label">
             SELLER CUSTODY BOUNDARY
           </text>
 
-          {/* M-Node 1: Seller Gallery :4020 */}
-          <g className={!stageActive ? 'svg-node-dim' : undefined}>
+          <g className={!nodeActive('sellerGallery') ? 'svg-node-dim' : undefined}>
             <rect
               x="20"
               y="38"
@@ -411,7 +435,7 @@ export function ProtocolDiagramSvg() {
               Seller Gallery / CLI (:4020)
             </text>
             <text x="34" y="77" className="svg-subtitle">
-              Stoppable · EXIF strip · AES-256-GCM
+              {stepNum === 3 ? 'STOPPED (gallery outage)' : 'Stoppable · EXIF strip · AES-256-GCM'}
             </text>
             <text x="34" y="94" className="svg-badge-text">
               preimage never sent pre-settlement
@@ -419,19 +443,17 @@ export function ProtocolDiagramSvg() {
             <circle cx="308" cy="54" r="4" fill="var(--warning)" className="svg-pulse-dot" />
           </g>
 
-          {/* M-Flow 1A: Gallery -> Seller fnn */}
           <path d="M 172 106 L 172 132" className="svg-track" />
           <path
             d="M 172 106 L 172 132"
-            className={`svg-flow svg-flow-stage svg-flow-forward ${!stageActive ? 'svg-flow-dim' : ''}`}
+            className={`svg-flow svg-flow-stage svg-flow-forward ${!edgeActive('galleryToFnn') ? 'svg-flow-dim' : ''}`}
             markerEnd="url(#bibdrop-m-arrow-stage)"
           />
           <text x="182" y="123" className="svg-badge-text">
             new_invoice (sha256)
           </text>
 
-          {/* M-Node 2: Seller fnn :8229 */}
-          <g className={!stageActive && !unlockActive ? 'svg-node-dim' : undefined}>
+          <g className={!nodeActive('sellerFnn') ? 'svg-node-dim' : undefined}>
             <rect
               x="20"
               y="136"
@@ -449,11 +471,10 @@ export function ProtocolDiagramSvg() {
             <circle cx="308" cy="152" r="4" fill="var(--accent)" className="svg-pulse-dot" />
           </g>
 
-          {/* M-Flow 2: Seller <-> Sponsor Plane (Stage + Fiber HTLC) */}
           <path d="M 88 210 L 88 262" className="svg-track" />
           <path
             d="M 88 210 L 88 262"
-            className={`svg-flow svg-flow-stage svg-flow-forward ${!stageActive ? 'svg-flow-dim' : ''}`}
+            className={`svg-flow svg-flow-stage svg-flow-forward ${!edgeActive('galleryToApi') ? 'svg-flow-dim' : ''}`}
             markerEnd="url(#bibdrop-m-arrow-stage)"
           />
           <text x="14" y="241" className="svg-badge-text">
@@ -463,7 +484,7 @@ export function ProtocolDiagramSvg() {
           <path d="M 172 262 L 172 210" className="svg-track" />
           <path
             d="M 172 262 L 172 210"
-            className={`svg-flow svg-flow-htlc svg-flow-forward ${!unlockActive ? 'svg-flow-dim' : ''}`}
+            className={`svg-flow svg-flow-htlc svg-flow-forward ${!edgeActive('sponsorToSellerFnn') ? 'svg-flow-dim' : ''}`}
             markerEnd="url(#bibdrop-m-arrow-htlc)"
           />
           <text x="132" y="241" textAnchor="middle" className="svg-badge-text">
@@ -473,15 +494,14 @@ export function ProtocolDiagramSvg() {
           <path d="M 256 210 L 256 262" className="svg-track" />
           <path
             d="M 256 210 L 256 262"
-            className={`svg-flow svg-flow-unlock svg-flow-forward ${!unlockActive ? 'svg-flow-dim' : ''}`}
+            className={`svg-flow svg-flow-unlock svg-flow-forward ${!edgeActive('sellerToSponsorFnn') ? 'svg-flow-dim' : ''}`}
             markerEnd="url(#bibdrop-m-arrow-unlock)"
           />
           <text x="266" y="241" className="svg-badge-text">
             preimage
           </text>
 
-          {/* M-Node 3: Sponsor fnn :8227 */}
-          <g className={!unlockActive ? 'svg-node-dim' : undefined}>
+          <g className={!nodeActive('sponsorFnn') ? 'svg-node-dim' : undefined}>
             <rect
               x="20"
               y="266"
@@ -499,19 +519,17 @@ export function ProtocolDiagramSvg() {
             <circle cx="308" cy="282" r="4" fill="var(--accent)" className="svg-pulse-dot" />
           </g>
 
-          {/* M-Flow 3: Sponsor fnn <-> Sponsor API */}
           <path d="M 172 328 L 172 354" className="svg-track" />
           <path
             d="M 172 328 L 172 354"
-            className={`svg-flow svg-flow-unlock svg-flow-forward ${!unlockActive ? 'svg-flow-dim' : ''}`}
+            className={`svg-flow svg-flow-unlock svg-flow-forward ${!edgeActive('apiToSponsorFnn') && !edgeActive('sponsorFnnToApi') ? 'svg-flow-dim' : ''}`}
             markerEnd="url(#bibdrop-m-arrow-unlock)"
           />
           <text x="182" y="345" className="svg-badge-text">
-            RocksDB preimage
+            RPC / preimage
           </text>
 
-          {/* M-Node 4: Sponsor API + SQLite WAL :4000 */}
-          <g>
+          <g className={!nodeActive('sponsorApi') ? 'svg-node-dim' : undefined}>
             <rect
               x="20"
               y="358"
@@ -524,7 +542,7 @@ export function ProtocolDiagramSvg() {
               Sponsor API + SQLite WAL (:4000)
             </text>
             <text x="34" y="398" className="svg-subtitle">
-              BEGIN IMMEDIATE hard cap · Encrypted blobs
+              BEGIN IMMEDIATE cap · Ciphertext blobs
             </text>
             <text x="34" y="415" className="svg-badge-text">
               Sealed preimage · SSE live event bus
@@ -532,21 +550,20 @@ export function ProtocolDiagramSvg() {
             <circle cx="308" cy="374" r="4" fill="var(--success)" className="svg-pulse-dot" />
           </g>
 
-          {/* M-Flow 4: Sponsor API <-> Runner Browser */}
           <path d="M 122 480 L 122 436" className="svg-track" />
           <path
             d="M 122 480 L 122 436"
-            className={`svg-flow svg-flow-htlc svg-flow-forward ${!unlockActive ? 'svg-flow-dim' : ''}`}
+            className={`svg-flow svg-flow-htlc svg-flow-forward ${!edgeActive('runnerToApi') ? 'svg-flow-dim' : ''}`}
             markerEnd="url(#bibdrop-m-arrow-htlc)"
           />
           <text x="112" y="463" textAnchor="end" className="svg-badge-text">
-            POST /claim
+            redeem/claim
           </text>
 
           <path d="M 222 436 L 222 480" className="svg-track" />
           <path
             d="M 222 436 L 222 480"
-            className={`svg-flow svg-flow-unlock svg-flow-forward ${!unlockActive && !repeatActive ? 'svg-flow-dim' : ''}`}
+            className={`svg-flow svg-flow-unlock svg-flow-forward ${!edgeActive('apiToRunner') ? 'svg-flow-dim' : ''}`}
             markerEnd="url(#bibdrop-m-arrow-unlock)"
           />
           <text x="232" y="458" className="svg-badge-text">
@@ -556,8 +573,7 @@ export function ProtocolDiagramSvg() {
             (repeat = free)
           </text>
 
-          {/* M-Node 5: Runner Browser /claim */}
-          <g className={!unlockActive && !repeatActive ? 'svg-node-dim' : undefined}>
+          <g className={!nodeActive('runner') ? 'svg-node-dim' : undefined}>
             <rect
               x="20"
               y="484"
@@ -582,119 +598,32 @@ export function ProtocolDiagramSvg() {
         </svg>
       </div>
 
-      <div className="docs-diagram-caption">
-        <div
-          className="docs-step-callout"
-          data-active={phase === 'stage' ? 'true' : 'false'}
-          data-dim={!stageActive ? 'true' : 'false'}
-        >
-          <span className="docs-step-index">01 · Stage &amp; Seal</span>
-          <p className="text-xs text-secondary" style={{ lineHeight: 1.55 }}>
-            Photographer strips EXIF/GPS locally, mints a signed <code className="mono">sha256</code>{' '}
-            Fiber invoice, encrypts the master under <code className="mono">HKDF(preimage || secret)</code>,
-            and uploads ciphertext + preview. The Seller Gallery (<code className="mono">:4020</code>) can then
-            shut down completely.
-          </p>
-        </div>
+      {/* 4-Pane Wire Readout */}
+      <div className="wire-readout" aria-live="polite">
+        <p className="wire-step-summary">{current.summary}</p>
 
-        <div
-          className="docs-step-callout"
-          data-active={phase === 'unlock' ? 'true' : 'false'}
-          data-dim={!unlockActive ? 'true' : 'false'}
-        >
-          <span className="docs-step-index">02 · Fiber HTLC Unlock</span>
-          <p className="text-xs text-secondary" style={{ lineHeight: 1.55 }}>
-            Runner scans a private bib QR (no wallet). Sponsor API atomically reserves cap + max fee in
-            SQLite WAL, pays the Seller&rsquo;s <code className="mono">fnn</code> node over Fiber, verifies{' '}
-            <code className="mono">SHA-256(preimage) === payment_hash</code>, and unlocks the master via SSE.
-          </p>
-        </div>
+        <div className="wire-panes-grid">
+          <div className="wire-pane wire-pane-call">
+            <span className="wire-pane-label">A · {current.callTitle}</span>
+            <pre className="docs-code-block">{current.callSnippet}</pre>
+          </div>
 
-        <div
-          className="docs-step-callout"
-          data-active={phase === 'repeat' ? 'true' : 'false'}
-          data-dim={!repeatActive ? 'true' : 'false'}
-        >
-          <span className="docs-step-index">03 · Free Re-Download</span>
-          <p className="text-xs text-secondary" style={{ lineHeight: 1.55 }}>
-            Recovered preimages stay sealed at rest in SQLite (<code className="mono">claim:&lt;id&gt;</code>).
-            Refreshing <code className="mono">/claim</code> or downloading again decrypts the same master with
-            zero extra Fiber payment while Seller <code className="mono">Paid</code> stays at{' '}
-            <code className="mono">1</code>.
-          </p>
+          <div className="wire-pane-stack">
+            <div className="wire-pane">
+              <span className="wire-pane-label">B · SQLite WAL Transition</span>
+              <p className="wire-pane-text mono">{current.dbTransition}</p>
+            </div>
+            <div className="wire-pane">
+              <span className="wire-pane-label">C · Enforced Invariant</span>
+              <p className="wire-pane-text">{current.invariant}</p>
+            </div>
+            <div className="wire-pane wire-pane-evidence">
+              <span className="wire-pane-label">D · {current.evidenceLabel}</span>
+              <p className="wire-pane-text mono tnum">{current.evidenceHash}</p>
+            </div>
+          </div>
         </div>
       </div>
     </div>
-  );
-}
-
-export function CryptoPipelineSvg() {
-  return (
-    <svg
-      className="docs-crypto-svg"
-      viewBox="0 0 500 212"
-      role="img"
-      aria-label="HKDF-SHA256 and AES-256-GCM cryptographic key binding pipeline."
-    >
-      {/* Inputs */}
-      <rect x="6" y="10" width="206" height="44" rx="9" className="svg-node-box svg-node-box-accent" />
-      <text x="18" y="29" className="svg-title" style={{ fontSize: '11.5px' }}>
-        payment_preimage (32 B)
-      </text>
-      <text x="18" y="44" className="svg-subtitle" style={{ fontSize: '9.5px' }}>
-        Released only when Fiber HTLC settles
-      </text>
-
-      <rect x="6" y="66" width="206" height="44" rx="9" className="svg-node-box" />
-      <text x="18" y="85" className="svg-title" style={{ fontSize: '11.5px' }}>
-        derivation_secret (32 B)
-      </text>
-      <text x="18" y="100" className="svg-subtitle" style={{ fontSize: '9.5px' }}>
-        Staged sealed at rest (offer:&lt;id&gt;)
-      </text>
-
-      <rect x="6" y="122" width="206" height="44" rx="9" className="svg-node-box" />
-      <text x="18" y="141" className="svg-title" style={{ fontSize: '11.5px' }}>
-        Length-Prefixed AAD
-      </text>
-      <text x="18" y="156" className="svg-subtitle" style={{ fontSize: '9.5px' }}>
-        eventId | offerId | seller | price
-      </text>
-
-      {/* Connectors */}
-      <path d="M 212 32 L 246 32 L 246 58 L 266 58" className="svg-track" />
-      <path d="M 212 88 L 246 88 L 246 66 L 266 66" className="svg-track" />
-      <path d="M 212 144 L 380 144 L 380 130" className="svg-track" />
-
-      {/* HKDF Box */}
-      <rect x="266" y="32" width="226" height="58" rx="10" className="svg-node-box svg-node-box-accent" />
-      <text x="278" y="53" className="svg-title" style={{ fontSize: '12px' }}>
-        HKDF-SHA256 (32 B Key)
-      </text>
-      <text x="278" y="70" className="svg-subtitle" style={{ fontSize: '9.5px' }}>
-        IKM = preimage || derivation_secret
-      </text>
-      <text x="278" y="82" className="svg-subtitle" style={{ fontSize: '9.5px' }}>
-        domain-separated salt + offer info
-      </text>
-
-      {/* Down to AES-GCM */}
-      <path d="M 380 90 L 380 112" className="svg-track" />
-
-      {/* AES-256-GCM Box */}
-      <rect x="266" y="112" width="226" height="88" rx="10" className="svg-node-box svg-node-box-success" />
-      <text x="278" y="133" className="svg-title" style={{ fontSize: '12px' }}>
-        AES-256-GCM Authenticated
-      </text>
-      <text x="278" y="150" className="svg-subtitle" style={{ fontSize: '9.5px' }}>
-        12 B random IV · 16 B auth tag
-      </text>
-      <text x="278" y="166" className="svg-subtitle" style={{ fontSize: '9.5px' }}>
-        SHA-256 blob digest verified
-      </text>
-      <text x="278" y="185" className="svg-badge-text" style={{ fill: 'var(--success)' }}>
-        -&gt; Unwatermarked EXIF-Free Master
-      </text>
-    </svg>
   );
 }
