@@ -102,7 +102,7 @@ stateDiagram-v2
         delivered --> delivered: Repeat download free (0 Fiber calls)
         unlocked --> needs_repair: Post-settle or download SHA-256 / GCM verify fails
         delivered --> needs_repair: Storage corruption detected on re-download
-        needs_repair --> unlocked: POST /api/seller/offers/repair test-decrypts OK
+        needs_repair --> unlocked: POST /api/seller/offers/:offerId/repair test-decrypts OK
     }
 ```
 
@@ -199,7 +199,7 @@ BibDrop is designed so a 2,000-runner regional race behaves just as predictably 
 
 1. **SQLite WAL + `BEGIN IMMEDIATE` + Composite Indexes (`db/schema.sql`):**
    - Connection PRAGMAs: `journal_mode = WAL`, `synchronous = FULL`, `busy_timeout = 5000`, `foreign_keys = ON`, `temp_store = MEMORY`.
-   - 19 targeted indexes cover every hot filter/sort path without table scans: `(event_id, bib_number)`, `(event_id, status, created_at_ms)`, `(event_id, payout_status, created_at_ms)`, `(event_id, delivery_status, created_at_ms)`, `(payout_status, dispatch_lease_expires_at_ms)`, and `(event_id, id DESC)` on `ledger_entries`.
+   - 20 targeted indexes cover every hot filter/sort path without table scans: `(event_id, bib_number)`, `(event_id, bib_number COLLATE NOCASE)`, `(event_id, status, created_at_ms)`, `(event_id, payout_status, created_at_ms)`, `(event_id, delivery_status, created_at_ms)`, `(payout_status, dispatch_lease_expires_at_ms)`, and `(event_id, id DESC)` on `ledger_entries`.
    - **`batchCreatePasses(2000)`:** Mints 2,000 passes (256-bit random tokens hashed with SHA-256) in a single `BEGIN IMMEDIATE` transaction in **~18ms**, auto-linking staged offers by exact `photo_code` or `<bibNumber>-` prefix in `O(N + M)` time.
 2. **Bounded Payment Concurrency Below Fiber Channel Limits:**
    - Fiber `v0.10.1` enforces a hard channel ceiling of `MAX_TLC_NUMBER_IN_FLIGHT = 125`.
@@ -209,7 +209,7 @@ BibDrop is designed so a 2,000-runner regional race behaves just as predictably 
    - Every Sponsor Console table (Claims, Passes, Offers, Repair Queue, Ledger) and Seller Gallery list uses **server-side pagination** and debounced `250ms` search.
    - **Batched Printable QR Sheets:** Minting 2,000 passes offers immediate 2,000-row client CSV export (RFC-4180 + formula-neutralized) while capping live DOM QR sheet rendering to configurable print batches (**12 / 24 / 48 cards per sheet**, mounted cleanly outside `<dialog>`) so the browser never freezes rendering 2,000 SVGs at once.
    - **Keyset-Chunked Ledger CSV Streaming:** `GET /api/admin/events/:eventId/ledger.csv` streams rows via `repo.iterateLedgerForCsv()` using keyset pagination (default `500` rows/chunk, never holding a SQLite cursor across stream backpressure) with formula-injection neutralization (`api/src/security/csv.ts`).
-   - **Bounded Seller Invoice Polling:** `GET /api/gallery/summary` and `GET /api/gallery/offers` poll Seller `fnn` `get_invoice` with bounded concurrency (`8`) and a short `INVOICE_CACHE_TTL_MS` (`2s`, bypassable via `refresh=1`).
+   - **Bounded Seller Invoice Polling:** `GET /api/gallery/summary` and `GET /api/gallery/offers` poll Seller `fnn` `get_invoice` with bounded concurrency (`8`), `10s` active TTL, and `10m` terminal status caching (`Paid`/`Cancelled`/`Expired`, bypassable via `refresh=1`).
 
 ---
 

@@ -55,6 +55,12 @@ const LOGIN_MAX_ATTEMPTS = 20;
 const MAX_RATE_LIMIT_ENTRIES = 2_000;
 const INVOICE_POLL_CONCURRENCY = 8;
 const MAX_INVOICE_CACHE_ENTRIES = 10_000;
+const TERMINAL_INVOICE_CACHE_TTL_MS = 10 * 60_000; // 10 min for immutable Paid/Cancelled/Expired invoices
+const TERMINAL_INVOICE_STATUSES: ReadonlySet<LiveInvoiceStatus> = new Set([
+  'Paid',
+  'Cancelled',
+  'Expired',
+]);
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 export type LiveInvoiceStatus = FiberInvoiceStatus | 'Unknown';
@@ -313,10 +319,13 @@ class InvoiceStatusCache {
           res.status === 'Expired'
             ? res.status
             : 'Unknown';
+        const ttlForStatus = TERMINAL_INVOICE_STATUSES.has(status)
+          ? Math.max(this.ttlMs, TERMINAL_INVOICE_CACHE_TTL_MS)
+          : this.ttlMs;
         const entry: CachedInvoiceStatus = {
           status,
           reachable: true,
-          expiresAtMs: this.now() + this.ttlMs,
+          expiresAtMs: this.now() + ttlForStatus,
         };
         if (this.ttlMs > 0) {
           this.evictIfNeeded(this.now());
@@ -1019,9 +1028,9 @@ export async function createGalleryServer(
       for (const ch of channelsRes.channels) {
         if (isChannelReady(ch)) {
           readyChannels += 1;
+          totalLocal += BigInt(safeHexToDecimalString(ch.local_balance));
+          totalRemote += BigInt(safeHexToDecimalString(ch.remote_balance));
         }
-        totalLocal += BigInt(safeHexToDecimalString(ch.local_balance));
-        totalRemote += BigInt(safeHexToDecimalString(ch.remote_balance));
       }
       return {
         connected: true,

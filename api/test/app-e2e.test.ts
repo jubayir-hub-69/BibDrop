@@ -1960,6 +1960,27 @@ describe('BibDrop Sponsor API E2E', () => {
     expect(assignRes.statusCode).toBe(200);
     expect(assignRes.json().offers).toHaveLength(2);
 
+    // GET /api/admin/passes/:passId/offers returns existing linked offers (prevents modal wipe)
+    const getAssignedRes = await h.server.app.inject({
+      method: 'GET',
+      url: `/api/admin/passes/${pass1Id}/offers`,
+      headers: { cookie: adminCookie },
+    });
+    expect(getAssignedRes.statusCode).toBe(200);
+    expect(getAssignedRes.json().offers.map((o: { id: string }) => o.id)).toEqual([
+      'off_sse_1',
+      'off_sse_2',
+    ]);
+
+    // Offers search matches payment_hash
+    const hashSearchRes = await h.server.app.inject({
+      method: 'GET',
+      url: `/api/admin/events/evt_demo/offers?search=${encodeURIComponent(inv1.paymentHash.slice(0, 18))}`,
+      headers: { cookie: adminCookie },
+    });
+    expect(hashSearchRes.statusCode).toBe(200);
+    expect(hashSearchRes.json().items.some((o: { id: string }) => o.id === 'off_sse_1')).toBe(true);
+
     // Reissue pass1 -> old token revoked, new token gets copied offers
     const reissueRes = await h.server.app.inject({
       method: 'POST',
@@ -1971,7 +1992,12 @@ describe('BibDrop Sponsor API E2E', () => {
     const newPassToken = reissueRes.json().token as string;
     expect(reissueRes.json().copiedOfferCount).toBe(2);
 
-    expect((await redeemPassHttp(h, pass1Token)).statusCode).toBe(401);
+    // Shared race-venue NAT IP resilience: even after failed scans exhaust failed-attempt limit (429),
+    // a legitimate runner on the same IP still redeems cleanly (200).
+    for (let i = 0; i < 31; i += 1) {
+      await redeemPassHttp(h, pass1Token);
+    }
+    expect((await redeemPassHttp(h, pass1Token)).statusCode).toBe(429);
     const redeemed = await redeemPassHttp(h, newPassToken);
     expect(redeemed.statusCode).toBe(200);
     const passCookie = extractCookieHeader(redeemed.cookies, 'bibdrop_pass_session');
@@ -2028,6 +2054,17 @@ describe('BibDrop Sponsor API E2E', () => {
     // Wait briefly for socket close cleanup
     await new Promise((r) => setTimeout(r, 50));
     expect(h.server.eventBus.subscriberCount()).toBe(0);
+
+    // Claims list joins bibNumber and photoCode directly (no 200-row UI lookup truncation at 5,000+ scale)
+    const claimsListRes = await h.server.app.inject({
+      method: 'GET',
+      url: '/api/admin/events/evt_demo/claims?search=3001-a',
+      headers: { cookie: adminCookie },
+    });
+    expect(claimsListRes.statusCode).toBe(200);
+    expect(claimsListRes.json().items).toHaveLength(1);
+    expect(claimsListRes.json().items[0].bibNumber).toBe('3001');
+    expect(claimsListRes.json().items[0].photoCode).toBe('3001-a');
 
     // Verify reconciler NEVER releases reserved budget on an expired dispatch lease +
     // single "payment not found" response (lease expiry is an application timer, not proof
@@ -2096,6 +2133,10 @@ describe('BibDrop Sponsor API E2E', () => {
     expect(afterExpired.fiberFailedError).toContain('holding reservation for operator review');
     expect(fiberStub.sendPaymentCount).toBe(sendCallsBeforeExpiredSweep);
     expect(h.server.reconciler.getStats().lastError).toContain('holding reservation for operator review');
+    const unknownCountAfterFirstSweep = h.server.reconciler.getStats().totalUnknown;
+    // Re-running sweep on the same stuck claim MUST NOT inflate totalUnknown counter
+    await h.server.reconciler.runOnce();
+    expect(h.server.reconciler.getStats().totalUnknown).toBe(unknownCountAfterFirstSweep);
     expect(h.repo.getEventSummary('evt_demo').reconciliationInvariantOk).toBe(true);
 
     // Another pass with a distinct offer racing for the last slot MUST be blocked specifically by the sponsor cap!

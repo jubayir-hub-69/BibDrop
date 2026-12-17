@@ -184,8 +184,8 @@ export class ClaimReconciler {
     const wasAlreadyUnknown = existing.payoutStatus === 'unknown_outcome';
     try {
       const updated = this.repo.markClaimUnknownOutcome(claimId, cleanReason, this.clock());
-      this.totalUnknown += 1;
       if (!wasAlreadyUnknown) {
+        this.totalUnknown += 1;
         this.eventBus.publish(updated);
       }
       return updated;
@@ -517,12 +517,28 @@ export class ClaimReconciler {
     try {
       const seen = new Set<string>();
       const concurrency = Math.max(1, Math.min(this.config.maxConcurrentPayments, 8));
+      let keysetCursor: { afterUpdatedAtMs: number; afterId: string } | undefined;
 
       while (!this.stopped) {
-        const candidates = this.repo.listClaimsNeedingReconcile(this.clock(), RECONCILE_BATCH_SIZE);
+        const candidates = this.repo.listClaimsNeedingReconcile(
+          this.clock(),
+          RECONCILE_BATCH_SIZE,
+          keysetCursor,
+        );
+        if (candidates.length === 0) {
+          break;
+        }
+        const lastCandidate = candidates[candidates.length - 1]!;
+        keysetCursor = {
+          afterUpdatedAtMs: lastCandidate.updatedAtMs,
+          afterId: lastCandidate.id,
+        };
         const batch = candidates.filter((c) => !seen.has(c.id));
         if (batch.length === 0) {
-          break;
+          if (candidates.length < RECONCILE_BATCH_SIZE) {
+            break;
+          }
+          continue;
         }
         for (const c of batch) {
           seen.add(c.id);

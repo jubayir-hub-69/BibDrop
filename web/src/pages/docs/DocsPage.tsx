@@ -416,6 +416,26 @@ export function DocsPage() {
               ))}
             </div>
 
+            <div className="docs-rpc-verify-note">
+              <p className="text-xs text-secondary" style={{ margin: 0, lineHeight: 1.55 }}>
+                <strong>Direct RPC Verification:</strong> If the CKB Explorer UI transiently
+                displays <code className="mono">Untracked</code> during initial fetch or indexer
+                lag, verify <code className="mono">status: &quot;committed&quot;</code> directly
+                against <code className="mono">https://testnet.ckb.dev/</code>:
+              </p>
+              <div className="docs-cmd-row">
+                <code className="docs-cmd-text">
+                  {`curl -s -X POST https://testnet.ckb.dev/ -H "Content-Type: application/json" -d '{"id":1,"jsonrpc":"2.0","method":"get_transaction","params":["0x2c4fb67421372a0a92298cf9b85bfdd8d3d162a818f8ba0e6f5daa806c02fd5e"]}'`}
+                </code>
+                <CopyButton
+                  text={`curl -s -X POST https://testnet.ckb.dev/ -H "Content-Type: application/json" -d '{"id":1,"jsonrpc":"2.0","method":"get_transaction","params":["0x2c4fb67421372a0a92298cf9b85bfdd8d3d162a818f8ba0e6f5daa806c02fd5e"]}'`}
+                  label="Copy"
+                  size="sm"
+                  variant="secondary"
+                />
+              </div>
+            </div>
+
             {/* Channel Balance Progression & Vertical Gate Timeline */}
             <div className="docs-gates-dossier">
               <div className="docs-gates-header">
@@ -427,10 +447,11 @@ export function DocsPage() {
 
               <ol className="docs-timeline">
                 {LIVE_GATES.map((gate) => {
-                  const sellerPct = Math.max(
-                    4,
-                    Math.round((gate.sellerTckb / CHANNEL_INITIAL_SPONSOR) * 100 * 8),
+                  const sellerPct = Math.min(
+                    100,
+                    Math.max(0, (gate.sellerTckb / CHANNEL_INITIAL_SPONSOR) * 100),
                   );
+                  const sponsorPct = Math.max(0, 100 - sellerPct);
                   return (
                     <li key={gate.gate} className="docs-timeline-item">
                       <div className="docs-timeline-head">
@@ -443,10 +464,13 @@ export function DocsPage() {
 
                       <div className="docs-timeline-cmd mono">{gate.command}</div>
 
-                      <div className="docs-balance-bar" aria-label={`Channel balance after ${gate.gate}: Sponsor ${gate.sponsorTckb} tCKB, Seller ${gate.sellerTckb} tCKB`}>
+                      <div
+                        className="docs-balance-bar"
+                        aria-label={`Channel balance after ${gate.gate}: Sponsor ${gate.sponsorTckb} tCKB (${sponsorPct.toFixed(2)}%), Seller ${gate.sellerTckb} tCKB (${sellerPct.toFixed(2)}%)`}
+                      >
                         <div
                           className="docs-balance-sponsor"
-                          style={{ width: `${100 - sellerPct}%` }}
+                          style={{ width: `${sponsorPct}%` }}
                         />
                         <div
                           className="docs-balance-seller"

@@ -107,12 +107,12 @@ export async function createApp(options: CreateAppOptions): Promise<BibDropApp> 
   const overrides = options.rateLimitOverrides;
   const passSessionOverallLimiter = new MemoryRateLimiter({
     windowMs: overrides?.passSessionOverall?.windowMs ?? DEFAULT_RATE_WINDOW_MS,
-    maxRequests: overrides?.passSessionOverall?.maxRequests ?? 600,
+    maxRequests: overrides?.passSessionOverall?.maxRequests ?? 6000,
     now: clock,
   });
   const passSessionFailedLimiter = new MemoryRateLimiter({
     windowMs: overrides?.passSessionFailed?.windowMs ?? DEFAULT_RATE_WINDOW_MS,
-    maxRequests: overrides?.passSessionFailed?.maxRequests ?? 30,
+    maxRequests: overrides?.passSessionFailed?.maxRequests ?? 120,
     now: clock,
   });
   const claimPerPassLimiter = new MemoryRateLimiter({

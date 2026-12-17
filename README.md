@@ -124,9 +124,9 @@ All end-to-end payment, preimage recovery, restart-persistence, gallery-outage, 
 
 | Proof Artifact | Verified On-Chain / Live Testnet Value |
 | :--- | :--- |
-| **Sponsor Faucet Funding TX** (`10,000 tCKB`, block `0x16545e6`) | [`0x09384272...1ee5f299`](https://pudge.explorer.nervos.org/transaction/0x09384272ad1fc57d80a173bf35fb4ec422192d1b7d3e0d47f155d7811ee5f299) (`committed`) |
-| **Seller Faucet Funding TX** (`10,000 tCKB`, block `0x16545ea`) | [`0x3ef1b277...0b97a0`](https://pudge.explorer.nervos.org/transaction/0x3ef1b277617aee7f920b535f276753c8dfc5f1ad9cd3ce4f65a54347ad0b97a0) (`committed`) |
-| **Fiber Channel Funding TX** (`500 tCKB`, block `0x1654601`, `public: false`) | [`0x2c4fb674...6c02fd5e`](https://pudge.explorer.nervos.org/transaction/0x2c4fb67421372a0a92298cf9b85bfdd8d3d162a818f8ba0e6f5daa806c02fd5e) (`committed`) |
+| **Sponsor Faucet Funding TX** (`10,000 tCKB`, block `0x16545e6`) | [`0x09384272...1ee5f299`](https://testnet.explorer.nervos.org/transaction/0x09384272ad1fc57d80a173bf35fb4ec422192d1b7d3e0d47f155d7811ee5f299) (`committed`) |
+| **Seller Faucet Funding TX** (`10,000 tCKB`, block `0x16545ea`) | [`0x3ef1b277...0b97a0`](https://testnet.explorer.nervos.org/transaction/0x3ef1b277617aee7f920b535f276753c8dfc5f1ad9cd3ce4f65a54347ad0b97a0) (`committed`) |
+| **Fiber Channel Funding TX** (`500 tCKB`, block `0x1654601`, `public: false`) | [`0x2c4fb674...6c02fd5e`](https://testnet.explorer.nervos.org/transaction/0x2c4fb67421372a0a92298cf9b85bfdd8d3d162a818f8ba0e6f5daa806c02fd5e) (`committed`) |
 | **Channel ID (`ChannelReady`, `enabled: true`)** | `0x051cb6d1cf9d7c444599d8fce244b607d6a58db9300c83f92716e140ad0a08c5` |
 | **Channel Outpoint** | `0x2c4fb67421372a0a92298cf9b85bfdd8d3d162a818f8ba0e6f5daa806c02fd5e00000000` |
 | **Sponsor / Seller Node Pubkeys (masked)** | `03da69...3cfa41` <-> `03a972...8fa8ca` (`100 tCKB` V2 reserve per side -> `400/0 tCKB` initial spendable) |
@@ -134,6 +134,13 @@ All end-to-end payment, preimage recovery, restart-persistence, gallery-outage, 
 | **Gate #2 — Live Cross-Service Smoke (`api` + `seller` + `fnn`)** | Packed `632 B`-EXIF sample photo -> stopped Seller Gallery (`:4020`) -> Runner settled in `270 ms` (`0x97473d...b3fa3a`), decrypted EXIF-free JPEG twice (`downloadCount=2`, `Paid=1`, `399/1 -> 398/2 tCKB`). |
 | **Gate #3 — `npx tsx scripts/live-e2e-testnet.ts` (3-Pass / 2-Payout / Repair)** | Staged 6 real `Fibt` invoices -> stopped `:4020` -> Pass #1 settled in `213 ms` (`0x827ae7...5c3d8a`, 2 free downloads, angle B `409`), Pass #2 settled in `214 ms` (`0x84b335...350cd1`), Pass #3 blocked `409 CAP_REACHED` (`0` Fiber session), disk corruption `503 DELIVERY_NEEDS_REPAIR` -> seller repair `200` (`0` second charge) -> channel `398/2 -> 396/4 tCKB` (`reconciliationInvariantOk=true`). |
 | **Gate #4 — Live Browser E2E (`http://127.0.0.1:5173`, Mobile + Desktop)** | Redeemed `#<token>` on Mobile `390x844` (URL scrubbed to `/claim`), live SSE unlock (`0x77439d...d21a70` / `0x1321b9...5e00f6`), downloaded `bib-1001-1001-a.jpg` (`79,137 B`), reloaded into `Repeat Visit Recovered`, `/seller` confirmed `Paid Invoices: 1`, channel `396/4 -> 395/5 tCKB`. |
+
+> [!NOTE]
+> **Direct CKB Testnet RPC Verification:** If the CKB Explorer UI transiently displays `Untracked` during initial fetch or indexer lag, you can verify `status: "committed"` directly against the public CKB Testnet RPC (`https://testnet.ckb.dev/`):
+>
+> ```sh
+> curl -s -X POST https://testnet.ckb.dev/ -H "Content-Type: application/json" -d '{"id":1,"jsonrpc":"2.0","method":"get_transaction","params":["0x2c4fb67421372a0a92298cf9b85bfdd8d3d162a818f8ba0e6f5daa806c02fd5e"]}'
+> ```
 
 ---
 

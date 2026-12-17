@@ -455,6 +455,8 @@ export function serializeClaimRunner(claim: ClaimRecord): ClaimRunnerDto {
     updatedAtMs: claim.updatedAtMs,
     settledAtMs: claim.settledAtMs,
     firstDeliveredAtMs: claim.firstDeliveredAtMs,
+    ...(claim.bibNumber !== undefined ? { bibNumber: claim.bibNumber } : {}),
+    ...(claim.photoCode !== undefined ? { photoCode: claim.photoCode } : {}),
   };
 }
 
@@ -484,6 +486,8 @@ export interface ClaimAdminDto {
   updatedAtMs: number;
   settledAtMs: number | null;
   firstDeliveredAtMs: number | null;
+  bibNumber?: string | null;
+  photoCode?: string | null;
 }
 
 export function serializeClaimAdmin(claim: ClaimRecord): ClaimAdminDto {
@@ -514,6 +518,8 @@ export function serializeClaimAdmin(claim: ClaimRecord): ClaimAdminDto {
     updatedAtMs: claim.updatedAtMs,
     settledAtMs: claim.settledAtMs,
     firstDeliveredAtMs: claim.firstDeliveredAtMs,
+    ...(claim.bibNumber !== undefined ? { bibNumber: claim.bibNumber } : {}),
+    ...(claim.photoCode !== undefined ? { photoCode: claim.photoCode } : {}),
   };
 }
 

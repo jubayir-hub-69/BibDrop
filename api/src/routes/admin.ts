@@ -604,8 +604,9 @@ export async function registerAdminRoutes(
           const createdPass = batchRes.passes[i]!;
           const spec = specs[i]!;
           if (spec.offerIds !== undefined) {
+            const previouslyLinked = deps.repo.getPassOffers(createdPass.id).length;
             const assigned = deps.repo.setPassOffers(createdPass.id, spec.offerIds);
-            linkedOfferCount += assigned.length;
+            linkedOfferCount += assigned.length - previouslyLinked;
           }
         }
 
@@ -701,6 +702,21 @@ export async function registerAdminRoutes(
         token,
         claimUrl: buildClaimUrl(deps.config.publicAppUrl, token),
       });
+    },
+  );
+
+  // GET /api/admin/passes/:passId/offers
+  app.get(
+    '/api/admin/passes/:passId/offers',
+    { preHandler: [requireAdminSession] },
+    async (req) => {
+      const { passId } = passIdParamsSchema.parse(req.params);
+      const pass = deps.repo.getPassById(passId);
+      if (pass === null) {
+        throw new NotFoundError('Pass not found', { code: 'PASS_NOT_FOUND' });
+      }
+      const offers = deps.repo.getPassOffers(passId);
+      return { offers: offers.map(serializeOfferAdmin) };
     },
   );
 

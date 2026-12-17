@@ -959,7 +959,7 @@ export function PhotographersOffersTab({
         title={
           revokeTarget ? `Revoke Photographer · ${revokeTarget.displayName}` : 'Revoke Photographer'
         }
-        description="Revoking immediately invalidates their staging Bearer API key. Previously staged offers and settled claims remain intact."
+        description="Revoking immediately invalidates their staging Bearer API key, blocks new runner claims on their staged offers, and disables seller repair API access. Already-settled photos remain downloadable by runners."
         footer={
           <>
             <button

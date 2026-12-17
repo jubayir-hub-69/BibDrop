@@ -92,7 +92,9 @@ export function BudgetOverviewCard({
               <strong className="tnum" style={{ color: 'var(--text-primary)' }}>
                 {formatShannonsWithCurrency(event.maxFeeShannons, event.currency)}
               </strong>{' '}
-              <span className="tnum">({event.maxFeeRate} sh/KB)</span>
+              <span className="tnum">
+                ({(event.maxFeeRate / 10).toFixed(1)}% · {event.maxFeeRate}‰)
+              </span>
             </span>
           </div>
           {event.sponsorNote ? (
@@ -928,10 +930,10 @@ export function EventFormModal({
 
           <div className="field">
             <label htmlFor={`${formId}-feerate`} className="field-label">
-              Max Fee Rate (shannons / KB)
+              Max Fee Rate (‰ · parts per thousand)
             </label>
             <span id={`${formId}-feerate-hint`} className="field-hint">
-              Whole integer 0–1000 passed to Fiber routing policy.
+              Whole integer 0–1000 passed to Fiber send_payment.max_fee_rate (e.g. 5 = 0.5%).
             </span>
             <input
               id={`${formId}-feerate`}

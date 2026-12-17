@@ -17,7 +17,7 @@ Start with the two quickest verification paths below, then optionally reproduce 
 
 - **Demo Video Link:** *Submitted in CKBoost Quest 3.2 (verify signed-out playback from start to finish; filming runbook in [demo-script-90s.md](./demo-script-90s.md)).*
 - **On-Chain Pudge Testnet Channel Funding Proof (`500 tCKB`, block `0x1654601`, committed):**  
-  `https://pudge.explorer.nervos.org/transaction/0x2c4fb67421372a0a92298cf9b85bfdd8d3d162a818f8ba0e6f5daa806c02fd5e`
+  `https://testnet.explorer.nervos.org/transaction/0x2c4fb67421372a0a92298cf9b85bfdd8d3d162a818f8ba0e6f5daa806c02fd5e`
 - **What the live walkthrough demonstrates:**
   1. Event created under a `2.002 tCKB` sponsor-side budget cap with 6 staged encrypted photos.
   2. Only the photographer's gallery (`:4020`) is stopped (Sponsor API and both `fnn v0.10.1` nodes stay online).
@@ -37,7 +37,7 @@ Start with the two quickest verification paths below, then optionally reproduce 
 | Route | What You Can Inspect Signed Out | Requires Connected Backend? |
 | :--- | :--- | :--- |
 | **`/` (Overview)** | Live `/api/health` & `/api/gallery/health` status disclosure, hosted-preview guide banner, 3-step protocol summary, Light / System / Dark theme toggle, and responsive layout (mobile/tablet/desktop). | Only for green `Online` badges |
-| **`/docs` (Docs)** | Interactive inline-SVG HTLC preimage unlock diagram (phase tabs + Pause/Play animation), HKDF/AES-GCM crypto pipeline, decoupled payout/delivery state machine, scale/security invariants, and clickable `pudge.explorer.nervos.org` TX proofs. | No — 100% inspectable signed out |
+| **`/docs` (Docs)** | Interactive `BD-PROTO-1` Protocol Handbook (Custody Matrix, 8-step HTLC Wire Inspector, Cryptographic Envelope Byte Ruler, 5-scenario State Machine & Failure Explorer, scale/security invariants, and clickable `testnet.explorer.nervos.org` TX proofs + direct RPC verification command). | No — 100% inspectable signed out |
 | **`/claim` (Runner Claim)** | Wallet-free private pass entry card, `#<token>` URL-fragment scrubbing UX, and clean offline handling without noisy errors. | Yes — live pass exchange, SSE unlock & download |
 | **`/sponsor` (Sponsor Console)** | Operator sign-in gate (`HttpOnly` cookie session, CSRF-protected mutations). | Yes — live event cap, QR batch minting, ledger CSV & reconciler |
 | **`/seller` (Seller Gallery)** | **Photographer Gallery Offline** resilience view (`Last probe: Local seller gallery not connected on :4020`) with local startup commands explaining why staged offers remain claimable during a gallery outage. | Yes — live local `:4020` photo packing, invoice polling & repair |

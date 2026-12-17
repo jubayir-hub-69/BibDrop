@@ -222,7 +222,7 @@ export class ClaimDispatcher {
     try {
       sendResult = await this.fiberClient.sendPayment({
         invoice: offer.invoiceRaw,
-        max_fee_amount: bigintToHexQuantity(event.maxFeeShannons, MAX_U128_SHANNONS),
+        max_fee_amount: bigintToHexQuantity(claim.reservedFeeShannons, MAX_U128_SHANNONS),
         max_fee_rate: bigintToHexQuantity(BigInt(event.maxFeeRate), MAX_U64_SHANNONS),
         max_parts: '0x1',
         allow_self_payment: false,
@@ -319,11 +319,11 @@ export class ClaimDispatcher {
     if (this.pollMaxDurationMs <= 0 || this.stopped) {
       return;
     }
-    const deadlineMs = Date.now() + this.pollMaxDurationMs;
+    const deadlineMs = this.clock() + this.pollMaxDurationMs;
     let attempt = 0;
 
     while (!this.stopped) {
-      const remainingMs = deadlineMs - Date.now();
+      const remainingMs = deadlineMs - this.clock();
       if (remainingMs <= 0) {
         return;
       }

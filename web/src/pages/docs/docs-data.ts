@@ -140,7 +140,7 @@ export const CUSTODY_ROWS: readonly CustodyRow[] = [
     },
     after: {
       runner: { level: 'never', note: 'Masked receipt only (0x2694...3cb8)' },
-      sponsor: { level: 'holds', note: 'Sealed in claims; plaintext zeroed in finally' },
+      sponsor: { level: 'holds', note: 'Sealed in claims; internal crypto buffers zeroed' },
       photographer: { level: 'holds', note: 'Retained sealed for free blob repair' },
       routing: { level: 'transient', note: 'Revealed on hop settle; useless without secret' },
     },
@@ -151,19 +151,19 @@ export const CUSTODY_ROWS: readonly CustodyRow[] = [
     before: {
       runner: { level: 'never', note: 'Never exposed to runner browser' },
       sponsor: { level: 'holds', note: 'Sealed at rest (offer:<id>)' },
-      photographer: { level: 'transient', note: 'Generated at pack; zeroed in finally' },
+      photographer: { level: 'transient', note: 'Generated at pack; crypto key buffers zeroed' },
       routing: { level: 'never', note: 'Never enters Fiber network' },
     },
     after: {
       runner: { level: 'never', note: 'Never exposed to runner browser' },
-      sponsor: { level: 'transient', note: 'Unsealed per download; zeroed in finally' },
+      sponsor: { level: 'transient', note: 'Unsealed per download; derived key buffer zeroed' },
       photographer: { level: 'never', note: 'Fresh secret minted only on repair' },
       routing: { level: 'never', note: 'Never enters Fiber network' },
     },
   },
   {
     artifact: 'Ciphertext Blob',
-    sizeOrFormat: 'IV[12] + CT[N] + GCM Tag[16]',
+    sizeOrFormat: 'Disk: CT[N] || Tag[16] · DB: IV[12]',
     before: {
       runner: { level: 'never', note: 'Encrypted blob stays server-side' },
       sponsor: { level: 'holds', note: 'Disk BlobStore + SHA-256 + auth_tag_hex' },
@@ -300,9 +300,9 @@ Checks: signature !== null, Fibt, sha256, payee_public_key,
     activeNodes: ['sellerFnn', 'sponsorApi', 'sponsorFnn'],
     activeEdges: [],
     callTitle: 'Seller Gallery (:4020) -> STOPPED (ECONNREFUSED)',
-    callSnippet: `GET /seller/health -> offline (GalleryOfflineView active)
-Seller fnn :8229   -> ChannelReady (local 1 tCKB / remote 399 tCKB)
-Sponsor API :4000  -> serving previews, passes & claims uninterrupted`,
+    callSnippet: `GET /api/gallery/health -> offline (GalleryOfflineView active)
+Seller fnn :8229        -> ChannelReady (local 1 tCKB / remote 399 tCKB)
+Sponsor API :4000       -> serving previews, passes & claims uninterrupted`,
     dbTransition: 'No DB change; already-staged offers remain status = "staged" and claimable.',
     invariant:
       'Gallery storefront outage never blocks runner claims or photographer payouts (not an offline payment — Fiber nodes stay online).',
@@ -318,9 +318,9 @@ Sponsor API :4000  -> serving previews, passes & claims uninterrupted`,
       'Runner opens /claim#<token> from a printed QR pass. The browser immediately scrubs the fragment via history.replaceState and exchanges the token for an HttpOnly session cookie.',
     activeNodes: ['runner', 'sponsorApi'],
     activeEdges: ['runnerToApi'],
-    callTitle: 'POST /api/passes/redeem -> Set-Cookie: bibdrop_pass_session',
+    callTitle: 'POST /api/passes/session -> Set-Cookie: bibdrop_pass_session',
     callSnippet: `window.history.replaceState(null, "", "/claim")
-POST /api/passes/redeem { token }
+POST /api/passes/session { token }
 <- 200 OK · HttpOnly; SameSite=Lax; Path=/
 GET /api/claim/me -> authorized watermarked previews`,
     dbTransition:
@@ -404,14 +404,14 @@ BEGIN IMMEDIATE: seal preimage(claim:<id>), spent += price + actual_fee,
     title: 'HKDF Decrypt & Free Re-Download',
     phaseLabel: 'Free Re-Download',
     summary:
-      'Runner downloads the full-resolution master. Sponsor API verifies blob SHA-256 and trailing GCM tag, derives the 32-byte AES key in memory, streams the JPEG, and zeros buffers in finally.',
+      'Runner downloads the full-resolution master. Sponsor API verifies blob SHA-256 and trailing GCM tag, derives the 32-byte AES key in memory (zeroing temporary key buffers in finally), and streams the JPEG with Cache-Control: no-store.',
     activeNodes: ['sponsorApi', 'runner'],
     activeEdges: ['apiToRunner'],
     callTitle: 'GET /api/claim/download -> 200 image/jpeg (Cache-Control: no-store)',
     callSnippet: `decryptOfferBlobWithPreimage(blobStore, sponsorSealKey, offer, preimage)
 1. Check bytes === ciphertextBytes & sha256 === ciphertextSha256
 2. Check trailing 16B === offer.authTagHex
-3. HKDF-SHA256 -> AES-256-GCM open(AAD) -> stream JPEG -> zero buffers`,
+3. HKDF-SHA256 (zeroes IKM/key buffers) -> AES-256-GCM open(AAD) -> stream JPEG`,
     dbTransition:
       'delivery_status: unlocked -> delivered · download_count++ (repeat visits & reloads pay 0 additional shannons).',
     invariant:
@@ -454,7 +454,7 @@ export const ENVELOPE_SEGMENTS: readonly EnvelopeSegment[] = [
     bytes: '32 B',
     flexWeight: 2.2,
     tone: 'accent',
-    source: '32 random bytes generated per offer during Seller pack; zeroed in finally after upload.',
+    source: '32 random bytes generated per offer during Seller pack; internal key buffers zeroed in finally.',
     custodian: 'Sponsor API sealed at rest in offers.sealed_derivation_secret (context "offer:<id>").',
     availability: 'Present on Sponsor API at staging time; NEVER crosses the Fiber network.',
     bindingRule: 'Second 32 bytes of HKDF IKM; ensures routing nodes cannot derive the photo key from preimage alone.',
@@ -636,7 +636,7 @@ export const FAILURE_SCENARIOS: readonly FailureScenario[] = [
     tone: 'warning',
     rows: {
       trigger: 'Blob byte-length, SHA-256 digest, or 16 B GCM auth tag fails during GET /api/claim/download.',
-      codePath: 'api/src/claims/decrypt.ts -> POST /api/seller/offers/:id/repair -> seller/src/pack.ts',
+      codePath: 'seller/src/pack.ts -> POST /api/seller/offers/:offerId/repair -> api/src/claims/decrypt.ts',
       budgetEffect: 'ZERO budget change (payout_status stays succeeded; ledger logs repair_flagged -> repair_resolved).',
       runnerSees: '503 DELIVERY_NEEDS_REPAIR ("no additional payment will be charged") -> 200 image/jpeg after test-decrypt repair.',
       evidence: 'Gate 03 Live Testnet E2E (corrupted blob 503 -> seller repair -> 200, balance unchanged).',
@@ -682,7 +682,7 @@ export const INVARIANT_ROWS: readonly InvariantRow[] = [
     title: 'Strict Fiber v0.10.1 Invoice Validation',
     summary:
       'Compensates for parse_invoice accepting unsigned payloads by rejecting signature === null, enforcing Fibt, hash_algorithm = sha256, exact payee pubkey, exact shannon amount, bounded expiry, and single-part routing (max_parts: 0x1).',
-    location: 'api/src/fiber/invoice.ts · api/src/fiber/client.ts',
+    location: 'api/src/fiber/invoice-validator.ts · api/src/fiber/client.ts',
   },
   {
     code: 'INV-03',
@@ -731,7 +731,7 @@ export const ON_CHAIN_PROOFS: readonly OnChainProofRow[] = [
     detail: '10,000 tCKB · committed on CKB Pudge',
     hash: '0x09384272ad1fc57d80a173bf35fb4ec422192d1b7d3e0d47f155d7811ee5f299',
     explorerUrl:
-      'https://pudge.explorer.nervos.org/transaction/0x09384272ad1fc57d80a173bf35fb4ec422192d1b7d3e0d47f155d7811ee5f299',
+      'https://testnet.explorer.nervos.org/transaction/0x09384272ad1fc57d80a173bf35fb4ec422192d1b7d3e0d47f155d7811ee5f299',
   },
   {
     code: 'P-02',
@@ -740,7 +740,7 @@ export const ON_CHAIN_PROOFS: readonly OnChainProofRow[] = [
     detail: '10,000 tCKB · committed on CKB Pudge',
     hash: '0x3ef1b277617aee7f920b535f276753c8dfc5f1ad9cd3ce4f65a54347ad0b97a0',
     explorerUrl:
-      'https://pudge.explorer.nervos.org/transaction/0x3ef1b277617aee7f920b535f276753c8dfc5f1ad9cd3ce4f65a54347ad0b97a0',
+      'https://testnet.explorer.nervos.org/transaction/0x3ef1b277617aee7f920b535f276753c8dfc5f1ad9cd3ce4f65a54347ad0b97a0',
   },
   {
     code: 'P-03',
@@ -749,7 +749,7 @@ export const ON_CHAIN_PROOFS: readonly OnChainProofRow[] = [
     detail: '500 tCKB private channel · committed on CKB Pudge',
     hash: '0x2c4fb67421372a0a92298cf9b85bfdd8d3d162a818f8ba0e6f5daa806c02fd5e',
     explorerUrl:
-      'https://pudge.explorer.nervos.org/transaction/0x2c4fb67421372a0a92298cf9b85bfdd8d3d162a818f8ba0e6f5daa806c02fd5e',
+      'https://testnet.explorer.nervos.org/transaction/0x2c4fb67421372a0a92298cf9b85bfdd8d3d162a818f8ba0e6f5daa806c02fd5e',
   },
   {
     code: 'P-04',

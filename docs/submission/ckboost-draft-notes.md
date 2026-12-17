@@ -121,7 +121,7 @@
 - **External Architecture Links:**
   - System Design & 3 Mermaid Diagrams (Topology & Trust Boundaries, Dual Claim State Machine, Cryptographic Binding): `https://github.com/jubayir-hub-69/BibDrop/blob/main/docs/architecture/system-design.md`
   - Verified Fiber `v0.10.1` JSON-RPC Contract: `https://github.com/jubayir-hub-69/BibDrop/blob/main/docs/architecture/fiber-v0.10.1-rpc-contract.md`
-  - Live Pudge Testnet Channel Funding TX (`500 tCKB`, block `0x1654601`): `https://pudge.explorer.nervos.org/transaction/0x2c4fb67421372a0a92298cf9b85bfdd8d3d162a818f8ba0e6f5daa806c02fd5e`
+  - Live Pudge Testnet Channel Funding TX (`500 tCKB`, block `0x1654601`): `https://testnet.explorer.nervos.org/transaction/0x2c4fb67421372a0a92298cf9b85bfdd8d3d162a818f8ba0e6f5daa806c02fd5e`
 - **Core Technical Summary:**
   - Uses real **`nervosnetwork/fiber` `v0.10.1`** native nodes (`Sponsor fnn :8227` ↔ `Seller fnn :8229`) on CKB Pudge testnet (`Fibt`) with explicit `hash_algorithm: "sha256"`.
   - **Payment-released decryption (separate from file delivery):** Seller encrypts the EXIF-stripped master with `HKDF-SHA256(payment_preimage || derivation_secret)` + `AES-256-GCM` + injective uint32 length-prefixed AAD (`bibdrop:v1:aad`, `eventId`, `offerId`, `photographerId`, `priceShannons`) and never sends `payment_preimage` to Sponsor. Fiber pays the photographer and releases the secret (`payment_preimage`) needed to unlock the selected photo; Sponsor verifies `SHA-256(preimage) === payment_hash`, seals it at rest (`claim:<id>`), and unlocks the master.
@@ -179,7 +179,7 @@
   - **Hosted Product Interface URL (Public):** `https://bibdrop.vercel.app`
   - **GitHub Repository URL (Public, Rule #4 Code Access):** `https://github.com/jubayir-hub-69/BibDrop`
   - **Detailed Judge Testing Guide Link:** `https://github.com/jubayir-hub-69/BibDrop/blob/main/docs/submission/judge-testing-guide.md`
-  - **Pudge Testnet Channel Funding TX Proof:** `https://pudge.explorer.nervos.org/transaction/0x2c4fb67421372a0a92298cf9b85bfdd8d3d162a818f8ba0e6f5daa806c02fd5e`
+  - **Pudge Testnet Channel Funding TX Proof:** `https://testnet.explorer.nervos.org/transaction/0x2c4fb67421372a0a92298cf9b85bfdd8d3d162a818f8ba0e6f5daa806c02fd5e`
   - **Inline Summary for Judges:** Start with Path 1 (90-second live CKB Pudge testnet video) and Path 2 (`https://bibdrop.vercel.app`, especially `/docs` for interactive protocol diagrams and clickable Pudge Testnet TX proofs inspectable signed out without a backend). Because no shared public hackathon Fiber LSP exists, live settlements run locally via Path 3 in `judge-testing-guide.md`, and all `131` automated tests run offline via Path 4 (`npm ci; npm run typecheck; npm run build; npm test`).
 
 ### 3.4 `What works now and what comes next` (`content`)

@@ -420,6 +420,12 @@ function mapClaim(row: RawRow): ClaimRecord {
       row['first_delivered_at_ms'],
       'claims.first_delivered_at_ms',
     ),
+    ...(row['bib_number'] !== undefined
+      ? { bibNumber: toNullableStringCol(row['bib_number'], 'passes.bib_number') }
+      : {}),
+    ...(row['photo_code'] !== undefined
+      ? { photoCode: toNullableStringCol(row['photo_code'], 'offers.photo_code') }
+      : {}),
   };
 }
 
@@ -1616,9 +1622,9 @@ export class BibDropRepository {
     if (query?.search !== undefined && query.search.trim().length > 0) {
       const pattern = `%${escapeLike(query.search.trim())}%`;
       conditions.push(
-        "(photo_code LIKE ? ESCAPE '\\' OR COALESCE(title, '') LIKE ? ESCAPE '\\' OR id LIKE ? ESCAPE '\\')",
+        "(photo_code LIKE ? ESCAPE '\\' OR COALESCE(title, '') LIKE ? ESCAPE '\\' OR id LIKE ? ESCAPE '\\' OR payment_hash LIKE ? ESCAPE '\\')",
       );
-      params.push(pattern, pattern, pattern);
+      params.push(pattern, pattern, pattern, pattern);
     }
 
     const whereSql = conditions.join(' AND ');
@@ -2361,9 +2367,30 @@ export class BibDropRepository {
     });
   }
 
-  listClaimsNeedingReconcile(nowMs: number = Date.now(), limit = 50): ClaimRecord[] {
+  listClaimsNeedingReconcile(
+    nowMs: number = Date.now(),
+    limit = 50,
+    cursor?: { afterUpdatedAtMs: number; afterId: string },
+  ): ClaimRecord[] {
     const ts = assertSafeNonNegInt(nowMs, 'nowMs');
     const safeLimit = Math.max(1, Math.min(MAX_PAGE_LIMIT, assertSafePosInt(limit, 'limit')));
+    if (cursor !== undefined) {
+      const afterTs = assertSafeNonNegInt(cursor.afterUpdatedAtMs, 'cursor.afterUpdatedAtMs');
+      const afterId = assertSafeId(cursor.afterId, 'cursor.afterId');
+      const rows = this.safeStmt(`
+        SELECT * FROM claims
+        WHERE (
+            payout_status IN ('inflight', 'unknown_outcome')
+            OR (payout_status = 'dispatching'
+                AND dispatch_lease_expires_at_ms IS NOT NULL
+                AND dispatch_lease_expires_at_ms <= ?)
+          )
+          AND (updated_at_ms > ? OR (updated_at_ms = ? AND id > ?))
+        ORDER BY updated_at_ms ASC, id ASC
+        LIMIT ?
+      `).all(ts, afterTs, afterTs, afterId, safeLimit) as RawRow[];
+      return rows.map(mapClaim);
+    }
     const rows = this.safeStmt(`
       SELECT * FROM claims
       WHERE payout_status IN ('inflight', 'unknown_outcome')
@@ -2401,35 +2428,42 @@ export class BibDropRepository {
 
   listClaims(eventId: string, query?: ListClaimsQuery): PageResult<ClaimRecord> {
     const { page, limit, offset } = normalizePagination(query?.page, query?.limit, 50);
-    const conditions: string[] = ['event_id = ?'];
+    const conditions: string[] = ['c.event_id = ?'];
     const params: unknown[] = [eventId];
 
     if (query?.payoutStatus !== undefined) {
-      conditions.push('payout_status = ?');
+      conditions.push('c.payout_status = ?');
       params.push(query.payoutStatus);
     }
     if (query?.deliveryStatus !== undefined) {
-      conditions.push('delivery_status = ?');
+      conditions.push('c.delivery_status = ?');
       params.push(query.deliveryStatus);
     }
     if (query?.search !== undefined && query.search.trim().length > 0) {
       const pattern = `%${escapeLike(query.search.trim())}%`;
       conditions.push(
-        "(id LIKE ? ESCAPE '\\' OR offer_id LIKE ? ESCAPE '\\' OR pass_id LIKE ? ESCAPE '\\' OR payment_hash LIKE ? ESCAPE '\\')",
+        "(c.id LIKE ? ESCAPE '\\' OR c.offer_id LIKE ? ESCAPE '\\' OR c.pass_id LIKE ? ESCAPE '\\' OR c.payment_hash LIKE ? ESCAPE '\\' OR COALESCE(p.bib_number, '') LIKE ? ESCAPE '\\' OR COALESCE(o.photo_code, '') LIKE ? ESCAPE '\\')",
       );
-      params.push(pattern, pattern, pattern, pattern);
+      params.push(pattern, pattern, pattern, pattern, pattern, pattern);
     }
 
     const whereSql = conditions.join(' AND ');
-    const countRow = this.safeStmt(`SELECT COUNT(*) AS cnt FROM claims WHERE ${whereSql}`).get(
-      ...params,
-    ) as RawRow;
+    const countRow = this.safeStmt(`
+      SELECT COUNT(*) AS cnt
+      FROM claims c
+      LEFT JOIN passes p ON p.id = c.pass_id
+      LEFT JOIN offers o ON o.id = c.offer_id
+      WHERE ${whereSql}
+    `).get(...params) as RawRow;
     const total = toSafeNumber(countRow['cnt'], 'count');
 
     const rows = this.safeStmt(`
-      SELECT * FROM claims
+      SELECT c.*, p.bib_number, o.photo_code
+      FROM claims c
+      LEFT JOIN passes p ON p.id = c.pass_id
+      LEFT JOIN offers o ON o.id = c.offer_id
       WHERE ${whereSql}
-      ORDER BY created_at_ms DESC, id ASC
+      ORDER BY c.created_at_ms DESC, c.id ASC
       LIMIT ? OFFSET ?
     `).all(...params, limit, offset) as RawRow[];
 

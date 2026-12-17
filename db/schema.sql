@@ -177,6 +177,9 @@ CREATE TABLE IF NOT EXISTS ledger_entries (
 CREATE INDEX IF NOT EXISTS idx_passes_event_bib
   ON passes (event_id, bib_number);
 
+CREATE INDEX IF NOT EXISTS idx_passes_event_bib_nocase
+  ON passes (event_id, bib_number COLLATE NOCASE);
+
 CREATE INDEX IF NOT EXISTS idx_passes_expires_at
   ON passes (expires_at_ms);
 

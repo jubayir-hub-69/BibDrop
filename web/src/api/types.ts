@@ -303,6 +303,8 @@ export interface ClaimAdminDto {
   passId: string;
   offerId: string;
   photographerId: string;
+  bibNumber?: string | null;
+  photoCode?: string | null;
   paymentHash: string;
   paymentHashMasked: string;
   preimageMasked: string | null;

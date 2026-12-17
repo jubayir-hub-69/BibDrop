@@ -155,10 +155,10 @@ export function ClaimDetailModal({
             <div className="sponsor-detail-item">
               <span className="sponsor-detail-key">Runner Bib / Pass</span>
               <div className="sponsor-detail-val">
-                {pass ? (
+                {claim.bibNumber ?? pass?.bibNumber ? (
                   <>
-                    <strong className="tnum">Bib #{pass.bibNumber}</strong>
-                    {pass.runnerLabel ? ` · ${pass.runnerLabel}` : ''}
+                    <strong className="tnum">Bib #{claim.bibNumber ?? pass?.bibNumber}</strong>
+                    {pass?.runnerLabel ? ` · ${pass.runnerLabel}` : ''}
                     <div className="mono text-xs text-muted">{claim.passId}</div>
                   </>
                 ) : (
@@ -172,10 +172,10 @@ export function ClaimDetailModal({
               <div className="sponsor-detail-val">
                 <div className="split-header">
                   <div>
-                    {offer ? (
+                    {claim.photoCode ?? offer?.photoCode ? (
                       <>
-                        <strong className="mono">{offer.photoCode}</strong>
-                        {offer.title ? ` · ${offer.title}` : ''}
+                        <strong className="mono">{claim.photoCode ?? offer?.photoCode}</strong>
+                        {offer?.title ? ` · ${offer.title}` : ''}
                         <div className="mono text-xs text-muted">{claim.offerId}</div>
                       </>
                     ) : (
@@ -483,6 +483,8 @@ export function ClaimsTab({
                   items.map((claim) => {
                     const pass = lookups.passesById.get(claim.passId);
                     const offer = lookups.offersById.get(claim.offerId);
+                    const bibNumber = claim.bibNumber ?? pass?.bibNumber ?? null;
+                    const photoCode = claim.photoCode ?? offer?.photoCode ?? null;
                     const timeMs = claim.settledAtMs ?? claim.updatedAtMs;
                     return (
                       <tr
@@ -493,9 +495,9 @@ export function ClaimsTab({
                         <th scope="row">
                           <div className="sponsor-cell-stack">
                             <span className="sponsor-cell-primary tnum">
-                              {pass ? `Bib #${pass.bibNumber}` : claim.passId}
+                              {bibNumber ? `Bib #${bibNumber}` : claim.passId}
                             </span>
-                            {pass ? (
+                            {bibNumber ? (
                               <span className="sponsor-cell-sub mono">{claim.passId}</span>
                             ) : null}
                           </div>
@@ -504,9 +506,9 @@ export function ClaimsTab({
                         <td data-label="Photo / Offer">
                           <div className="sponsor-cell-stack">
                             <span className="sponsor-cell-primary mono">
-                              {offer ? offer.photoCode : claim.offerId}
+                              {photoCode ?? claim.offerId}
                             </span>
-                            {offer ? (
+                            {photoCode ? (
                               <span className="sponsor-cell-sub mono">{claim.offerId}</span>
                             ) : null}
                           </div>

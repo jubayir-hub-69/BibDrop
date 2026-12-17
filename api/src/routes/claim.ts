@@ -82,38 +82,39 @@ export async function registerClaimRoutes(
       reply,
       'Too many pass redemption requests from this network; please retry shortly',
     );
-    ensureNotRateLimitedPeek(
-      deps.passSessionFailedLimiter,
-      ip,
-      reply,
-      'Too many invalid pass attempts from this network; please wait before retrying',
-    );
+
+    function failInvalidPass(message: string): never {
+      ensureNotRateLimitedPeek(
+        deps.passSessionFailedLimiter,
+        ip,
+        reply,
+        'Too many invalid pass attempts from this network; please wait before retrying',
+      );
+      deps.passSessionFailedLimiter.consume(ip);
+      throw new UnauthorizedError(message);
+    }
 
     const parsedBody = exchangeTokenBodySchema.safeParse(req.body);
     if (!parsedBody.success) {
-      deps.passSessionFailedLimiter.consume(ip);
-      throw new UnauthorizedError('Invalid or missing pass token');
+      failInvalidPass('Invalid or missing pass token');
     }
 
     let passHash: string;
     try {
       passHash = hashPassToken(parsedBody.data.token);
     } catch {
-      deps.passSessionFailedLimiter.consume(ip);
-      throw new UnauthorizedError('Invalid or missing pass token');
+      failInvalidPass('Invalid or missing pass token');
     }
 
     const nowMs = deps.clock();
     const pass = deps.repo.getPassByHash(passHash);
     if (pass === null || pass.revokedAtMs !== null || pass.expiresAtMs <= nowMs) {
-      deps.passSessionFailedLimiter.consume(ip);
-      throw new UnauthorizedError('Pass is invalid, revoked, or expired');
+      failInvalidPass('Pass is invalid, revoked, or expired');
     }
 
     const event = deps.repo.getEventById(pass.eventId);
     if (event === null) {
-      deps.passSessionFailedLimiter.consume(ip);
-      throw new UnauthorizedError('Pass event not found');
+      failInvalidPass('Pass event not found');
     }
 
     const sessionToken = randomPassToken();

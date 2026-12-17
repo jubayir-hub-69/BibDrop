@@ -142,8 +142,10 @@ export function EnvelopeRuler() {
 
         <div className="envelope-ruler-group">
           <div className="envelope-ruler-header">
-            <span className="envelope-ruler-label">B · Stored Encrypted Blob (AES-256-GCM)</span>
-            <span className="mono text-xs text-muted tnum">IV[12] | Ciphertext[N] | Tag[16]</span>
+            <span className="envelope-ruler-label">B · Stored Encrypted Blob &amp; Metadata (AES-256-GCM)</span>
+            <span className="mono text-xs text-muted tnum">
+              offers.iv_hex[12] · Disk: Ciphertext[N] || Tag[16]
+            </span>
           </div>
           <div className="envelope-ruler-bar" role="group" aria-label="Encrypted blob segments">
             {blobSegments.map((seg) => (

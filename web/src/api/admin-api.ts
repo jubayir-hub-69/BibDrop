@@ -212,6 +212,16 @@ export function reissuePass(
   );
 }
 
+export function getPassOffers(
+  passId: string,
+  signal?: AbortSignal,
+): Promise<{ offers: OfferAdminDto[] }> {
+  return apiJson<{ offers: OfferAdminDto[] }>(
+    `${SPONSOR_API_BASE}/api/admin/passes/${encodeURIComponent(passId)}/offers`,
+    { signal },
+  );
+}
+
 export function assignPassOffers(
   passId: string,
   offerIds: string[],

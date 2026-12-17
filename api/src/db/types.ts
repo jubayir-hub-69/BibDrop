@@ -150,6 +150,8 @@ export interface ClaimRecord {
   updatedAtMs: number;
   settledAtMs: number | null;
   firstDeliveredAtMs: number | null;
+  bibNumber?: string | null;
+  photoCode?: string | null;
 }
 
 export interface LedgerEntryRecord {

@@ -17,6 +17,7 @@ import { type FormEvent, useCallback, useEffect, useId, useMemo, useState } from
 import {
   assignPassOffers,
   batchCreatePasses,
+  getPassOffers,
   listOffers,
   listPasses,
   reissuePass,
@@ -806,7 +807,9 @@ function AssignOffersModal({
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebouncedValue(search, 250);
   const [offers, setOffers] = useState<OfferAdminDto[]>([]);
+  const [assignedOffers, setAssignedOffers] = useState<OfferAdminDto[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadingAssigned, setLoadingAssigned] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -815,10 +818,39 @@ function AssignOffersModal({
     if (!pass) {
       return;
     }
+    const controller = new AbortController();
     setSearch(pass.bibNumber);
     setSelectedIds(new Set());
+    setAssignedOffers([]);
+    setLoadingAssigned(true);
     setError(null);
-  }, [pass]);
+
+    getPassOffers(pass.id, controller.signal)
+      .then((res) => {
+        if (!controller.signal.aborted) {
+          setAssignedOffers(res.offers);
+          setSelectedIds(new Set(res.offers.map((o) => o.id)));
+        }
+      })
+      .catch((err) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        if (isAuthExpiredError(err)) {
+          onClose();
+          onAuthExpired();
+          return;
+        }
+        setError(formatApiError(err, 'Unable to load currently assigned offers.'));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoadingAssigned(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [pass, onClose, onAuthExpired]);
 
   useEffect(() => {
     if (!pass) {
@@ -839,7 +871,14 @@ function AssignOffersModal({
     )
       .then((res) => {
         if (!controller.signal.aborted) {
-          setOffers(res.items);
+          const merged = new Map<string, OfferAdminDto>();
+          for (const existing of assignedOffers) {
+            merged.set(existing.id, existing);
+          }
+          for (const fetched of res.items) {
+            merged.set(fetched.id, fetched);
+          }
+          setOffers(Array.from(merged.values()));
         }
       })
       .catch((err) => {
@@ -860,7 +899,7 @@ function AssignOffersModal({
       });
 
     return () => controller.abort();
-  }, [pass, eventId, debouncedSearch, onClose, onAuthExpired]);
+  }, [pass, eventId, debouncedSearch, assignedOffers, onClose, onAuthExpired]);
 
   const toggleOffer = (offerId: string) => {
     setSelectedIds((prev) => {
@@ -922,10 +961,10 @@ function AssignOffersModal({
       onClose={onClose}
       size="md"
       title={pass ? `Assign Staged Offers · Bib #${pass.bibNumber}` : 'Assign Staged Offers'}
-      description="Choose which staged photo offers this runner can view and claim. Saving replaces existing pass assignments."
+      description="Currently assigned offers are pre-selected below. Adjust selections and save to update which offers this runner can claim."
       footer={
         <>
-          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={saving}>
+          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={saving || loadingAssigned}>
             Cancel
           </button>
           <button
