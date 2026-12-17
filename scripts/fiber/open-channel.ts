@@ -18,6 +18,7 @@ import {
 import { isChannelReady, type FiberChannel } from '../../api/src/fiber/index.js';
 import {
   createNodeClient,
+  ensureSponsorSellerConnected,
   getCkbRpcUrl,
   getEnvValue,
   getNodeSpec,
@@ -67,28 +68,8 @@ async function main(): Promise<void> {
   console.log(`Sponsor pubkey: ${sponsorInfo.pubkey} (${sponsorSpec.rpcUrl})`);
   console.log(`Seller  pubkey: ${sellerInfo.pubkey} (${sellerSpec.rpcUrl}, p2p=${sellerSpec.p2pMultiaddr})`);
 
-  // 1. Idempotently connect sponsor -> seller.
-  const peersBefore = await sponsor.listPeers();
-  let connected = peersBefore.peers.some((p) => p.pubkey === sellerInfo.pubkey);
-  if (connected) {
-    console.log('Peers already connected (sponsor <-> seller).');
-  } else {
-    console.log(`Connecting sponsor -> seller at ${sellerSpec.p2pMultiaddr}...`);
-    await sponsor.connectPeer({ address: sellerSpec.p2pMultiaddr, save: true });
-    const connectDeadline = Date.now() + 15_000;
-    while (Date.now() < connectDeadline) {
-      const peersNow = await sponsor.listPeers();
-      if (peersNow.peers.some((p) => p.pubkey === sellerInfo.pubkey)) {
-        connected = true;
-        break;
-      }
-      await sleep(500);
-    }
-    if (!connected) {
-      throw new Error('connect_peer succeeded but seller pubkey did not appear in sponsor list_peers within 15s');
-    }
-    console.log('Connected sponsor <-> seller successfully.');
-  }
+  // 1. Idempotently connect sponsor -> seller using full /p2p/<peer_id> multiaddr (save: true).
+  await ensureSponsorSellerConnected(dotEnv);
 
   if (connectOnly) {
     return;

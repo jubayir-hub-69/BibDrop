@@ -12,6 +12,8 @@ export {
   MAX_U32,
   MIN_FINAL_EXPIRY_DELTA_MS,
   TESTNET_CHAIN_HASH,
+  derivePeerIdFromPubkey,
+  extractLocalPeerMultiaddr,
   isChannelReady,
   isDuplicatePaymentError,
   isFiberRpcError,

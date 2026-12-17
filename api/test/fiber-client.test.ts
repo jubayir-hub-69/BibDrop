@@ -8,6 +8,8 @@ import {
   FiberRpcError,
   FiberTransportError,
   InvoiceValidationError,
+  derivePeerIdFromPubkey,
+  extractLocalPeerMultiaddr,
   isChannelReady,
   isDuplicatePaymentError,
   isFiberRpcError,
@@ -142,6 +144,60 @@ describe('hex & scalar normalization helpers', () => {
         state: { state_name: 'CHANNEL_READY' } as unknown as FiberChannel['state'],
       }),
     ).toBe(false);
+  });
+
+  it('derives tentacle PeerId and builds local TCP multiaddr with /p2p/', () => {
+    const sponsorPubkey = '03da69047570bc02aa01a16a160588496bff6168ce6776648e47593d3e133cfa41';
+    const sellerPubkey = '03a972d8db780c24e297eaa2a4fb9aafd850af2294d05f6661e3882de9088fa8ca';
+    expect(derivePeerIdFromPubkey(sponsorPubkey)).toBe(
+      'QmYoDwBzWGHv2tkrBECExfLZ8V6UafgSETMYyh52kDeqpZ',
+    );
+    expect(derivePeerIdFromPubkey(sellerPubkey)).toBe(
+      'QmSrC9P4Cc32XmJoSJy4kKDGYtMVNbEuAixs1KiRtghTbt',
+    );
+
+    // Replaces 0.0.0.0 with fallbackHost, prefers plain TCP over /ws, preserves /p2p/.
+    expect(
+      extractLocalPeerMultiaddr(
+        {
+          pubkey: sellerPubkey,
+          addresses: [
+            '/ip4/0.0.0.0/tcp/8226/ws/p2p/QmSrC9P4Cc32XmJoSJy4kKDGYtMVNbEuAixs1KiRtghTbt',
+            '/ip4/0.0.0.0/tcp/8226/p2p/QmSrC9P4Cc32XmJoSJy4kKDGYtMVNbEuAixs1KiRtghTbt',
+          ],
+        },
+        '127.0.0.1',
+        8226,
+      ),
+    ).toBe('/ip4/127.0.0.1/tcp/8226/p2p/QmSrC9P4Cc32XmJoSJy4kKDGYtMVNbEuAixs1KiRtghTbt');
+
+    // Empty announced addresses (announce_listening_addr: false) derives /p2p/ from pubkey.
+    expect(
+      extractLocalPeerMultiaddr({ pubkey: sellerPubkey, addresses: [] }, '127.0.0.1', 8226),
+    ).toBe('/ip4/127.0.0.1/tcp/8226/p2p/QmSrC9P4Cc32XmJoSJy4kKDGYtMVNbEuAixs1KiRtghTbt');
+
+    // Replaces wildcard IPv6 :: with fallbackHost.
+    expect(
+      extractLocalPeerMultiaddr(
+        { pubkey: sellerPubkey, addresses: ['/ip6/::/tcp/9000/p2p/QmCustomPeerId'] },
+        '127.0.0.1',
+        8226,
+      ),
+    ).toBe('/ip4/127.0.0.1/tcp/9000/p2p/QmCustomPeerId');
+
+    // Preserves explicit concrete address & appends derived /p2p/ when missing.
+    expect(
+      extractLocalPeerMultiaddr(
+        { pubkey: sellerPubkey, addresses: ['/ip4/127.0.0.1/tcp/8226'] },
+        '127.0.0.1',
+        8226,
+      ),
+    ).toBe('/ip4/127.0.0.1/tcp/8226/p2p/QmSrC9P4Cc32XmJoSJy4kKDGYtMVNbEuAixs1KiRtghTbt');
+
+    // Invalid pubkey with empty addresses falls back cleanly without /p2p/.
+    expect(
+      extractLocalPeerMultiaddr({ pubkey: 'not-a-pubkey', addresses: [] }, '127.0.0.1', 8226),
+    ).toBe('/ip4/127.0.0.1/tcp/8226');
   });
 });
 

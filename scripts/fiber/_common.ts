@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   FiberRpcClient,
+  extractLocalPeerMultiaddr,
   type CkbScript,
   type HexU64,
 } from '../../api/src/fiber/index.js';
@@ -129,12 +130,12 @@ export function getNodeSpec(role: NodeRole, dotEnv: Record<string, string> = par
   };
 }
 
-interface StoredPasswords {
+export interface StoredPasswords {
   sponsor?: string;
   seller?: string;
 }
 
-function readStoredPasswords(): StoredPasswords {
+export function readStoredPasswords(): StoredPasswords {
   if (!existsSync(PASSWORDS_PATH)) {
     return {};
   }
@@ -320,4 +321,52 @@ export function parsePositiveIntFlag(
     throw new Error(`Invalid --${label} "${raw}": exceeds safe positive integer range`);
   }
   return parsed;
+}
+
+/**
+ * Idempotently connects the Sponsor Fiber node to the Seller Fiber node using the
+ * Seller's full TCP multiaddr (with `/p2p/<peer_id>` when available) and `save: true`
+ * only when `/p2p/` is present so `fnn` persists it cleanly in its peer store.
+ */
+export async function ensureSponsorSellerConnected(
+  dotEnv: Record<string, string> = parseDotEnv(),
+  options: { timeoutMs?: number; quiet?: boolean } = {},
+): Promise<{ alreadyConnected: boolean; multiaddr: string; sellerPubkey: string; saved: boolean }> {
+  const timeoutMs = options.timeoutMs ?? 15_000;
+  const sponsorSpec = getNodeSpec('sponsor', dotEnv);
+  const sellerSpec = getNodeSpec('seller', dotEnv);
+  const sponsor = createNodeClient(sponsorSpec, 10_000);
+  const seller = createNodeClient(sellerSpec, 10_000);
+
+  const [sellerInfo, peersBefore] = await Promise.all([seller.nodeInfo(), sponsor.listPeers()]);
+  const multiaddr = extractLocalPeerMultiaddr(sellerInfo, sellerSpec.p2pHost, sellerSpec.p2pPort);
+  const canSave = /\/p2p\/[^/]+/.test(multiaddr);
+
+  if (peersBefore.peers.some((p) => p.pubkey === sellerInfo.pubkey)) {
+    if (!options.quiet) {
+      console.log(`Peers already connected (sponsor <-> seller @ ${multiaddr}).`);
+    }
+    return { alreadyConnected: true, multiaddr, sellerPubkey: sellerInfo.pubkey, saved: false };
+  }
+
+  if (!options.quiet) {
+    console.log(`Connecting sponsor -> seller at ${multiaddr} (save=${canSave})...`);
+  }
+  await sponsor.connectPeer({ address: multiaddr, save: canSave });
+
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const peersNow = await sponsor.listPeers();
+    if (peersNow.peers.some((p) => p.pubkey === sellerInfo.pubkey)) {
+      if (!options.quiet) {
+        console.log('Connected sponsor <-> seller successfully.');
+      }
+      return { alreadyConnected: false, multiaddr, sellerPubkey: sellerInfo.pubkey, saved: canSave };
+    }
+    await sleep(400);
+  }
+
+  throw new Error(
+    `connect_peer succeeded for ${multiaddr} but seller pubkey did not appear in sponsor list_peers within ${timeoutMs}ms`,
+  );
 }

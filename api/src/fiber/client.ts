@@ -7,6 +7,7 @@ import {
   hexQuantityToBigInt,
   normalizeHex,
   normalizeHexFixed,
+  sha256Bytes,
 } from '@bibdrop/shared';
 import type {
   CkbScript,
@@ -190,8 +191,6 @@ export function normalizeSliceHex(value: string, label = 'hex bytes'): SliceHex 
   return `0x${normalizeHex(value, label)}`;
 }
 
-const STRICT_LOWER_HEX_QUANTITY_RE = /^0x(?:0|[1-9a-f][0-9a-f]*)$/;
-
 /**
  * Validates a strict canonical lowercase `0x`-prefixed hex quantity (rejecting `0X`,
  * uppercase `A-F`, and redundant leading zeros like `0x00`/`0x01`) within `[0, max]`,
@@ -202,13 +201,118 @@ export function parseStrictHexQuantity(
   max: bigint,
   label: string,
 ): { hex: HexQuantity; value: bigint } {
-  if (typeof value !== 'string' || !STRICT_LOWER_HEX_QUANTITY_RE.test(value)) {
-    throw new ValidationError(
-      `${label} must be a canonical lowercase 0x-prefixed hex quantity without leading zeros`,
-    );
-  }
-  const parsed = hexQuantityToBigInt(value, { max, strict: true, label });
+  const parsed = hexQuantityToBigInt(value, {
+    max,
+    strict: true,
+    requireLowercase: true,
+    label,
+  });
   return { hex: bigintToHexQuantity(parsed, max), value: parsed };
+}
+
+const BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+
+function encodeBase58(bytes: Uint8Array): string {
+  let num = 0n;
+  for (const byte of bytes) {
+    num = (num << 8n) | BigInt(byte);
+  }
+  let encoded = '';
+  while (num > 0n) {
+    const rem = Number(num % 58n);
+    num /= 58n;
+    encoded = BASE58_ALPHABET[rem]! + encoded;
+  }
+  for (const byte of bytes) {
+    if (byte === 0) {
+      encoded = `1${encoded}`;
+    } else {
+      break;
+    }
+  }
+  return encoded;
+}
+
+/**
+ * Derives a Fiber `v0.10.1` (tentacle) base58btc `PeerId` (`Qm...`) from a 33-byte
+ * compressed secp256k1 node pubkey: `base58btc(0x12 || 0x20 || sha256(pubkeyBytes))`.
+ */
+export function derivePeerIdFromPubkey(pubkey: string): string {
+  const norm = normalizeFiberPubkey(pubkey, 'pubkey');
+  const digest = sha256Bytes(Buffer.from(norm, 'hex'));
+  const multihash = Buffer.allocUnsafe(2 + digest.length);
+  multihash[0] = 0x12; // sha2-256 multihash code
+  multihash[1] = 0x20; // 32-byte digest length
+  digest.copy(multihash, 2);
+  return encodeBase58(multihash);
+}
+
+function formatHostSegment(host: string): string {
+  const trimmed = host.trim().replace(/^\[|\]$/g, '');
+  return trimmed.includes(':') ? `/ip6/${trimmed}` : `/ip4/${trimmed}`;
+}
+
+/**
+ * Builds a connectable TCP multiaddr (preserving or deriving `/p2p/<peer_id>` so
+ * `connect_peer` with `save: true` persists cleanly in `fnn`'s peer store).
+ *
+ * Prefers plain TCP addresses (over `/ws`/`/wss`) from `nodeInfo.addresses`, replaces
+ * wildcard hosts (`0.0.0.0`, `::`) with `fallbackHost`, preserves `/p2p/<peer_id>`,
+ * and when `nodeInfo.addresses` is empty (e.g. `announce_listening_addr: false`) or
+ * omits `/p2p/...`, falls back to `<fallbackHost>/tcp/<fallbackPort>` and appends the
+ * deterministic `/p2p/<peer_id>` derived from `nodeInfo.pubkey` when valid.
+ */
+export function extractLocalPeerMultiaddr(
+  nodeInfo: Pick<NodeInfoResult, 'addresses' | 'pubkey'>,
+  fallbackHost: string,
+  fallbackPort: number,
+): string {
+  if (typeof fallbackHost !== 'string' || fallbackHost.trim().length === 0) {
+    throw new ValidationError('fallbackHost must be a non-empty host string');
+  }
+  if (!Number.isInteger(fallbackPort) || fallbackPort < 1 || fallbackPort > 65535) {
+    throw new ValidationError('fallbackPort must be an integer between 1 and 65535');
+  }
+
+  const hostSegment = formatHostSegment(fallbackHost);
+  const addresses = Array.isArray(nodeInfo.addresses) ? nodeInfo.addresses : [];
+  const tcpCandidates = addresses.filter(
+    (addr): addr is string => typeof addr === 'string' && /\/tcp\/\d+/.test(addr),
+  );
+  const chosen =
+    tcpCandidates.find((a) => !/\/wss?(?:\/|$)/.test(a) && /\/p2p\/[^/]+/.test(a)) ??
+    tcpCandidates.find((a) => !/\/wss?(?:\/|$)/.test(a)) ??
+    tcpCandidates[0];
+
+  let peerId: string | undefined;
+  let base: string;
+  if (chosen !== undefined) {
+    const p2pMatch = chosen.match(/\/p2p\/([^/]+)/);
+    if (p2pMatch?.[1]) {
+      peerId = p2pMatch[1];
+    }
+    const portMatch = chosen.match(/\/tcp\/(\d+)/);
+    const port = portMatch?.[1] ?? String(fallbackPort);
+    const isWildcard = /^\/(?:ip4\/0\.0\.0\.0|ip6\/::)(?:\/|$)/.test(chosen);
+    if (isWildcard) {
+      base = `${hostSegment}/tcp/${port}`;
+    } else {
+      const baseMatch = chosen.match(/^(\/(?:ip4|ip6|dns[46]?)\/[^/]+)\/tcp\/(\d+)/);
+      base = baseMatch ? `${baseMatch[1]}/tcp/${baseMatch[2]}` : `${hostSegment}/tcp/${port}`;
+    }
+  } else {
+    base = `${hostSegment}/tcp/${fallbackPort}`;
+  }
+
+  if (!peerId && typeof nodeInfo.pubkey === 'string' && nodeInfo.pubkey.length > 0) {
+    try {
+      peerId = derivePeerIdFromPubkey(nodeInfo.pubkey);
+    } catch {
+      // Leave peerId undefined; caller should only pass save: true when /p2p/ is present.
+    }
+  }
+
+  return peerId ? `${base}/p2p/${peerId}` : base;
 }
 
 function normalizeScript(script: CkbScript, label: string): CkbScript {

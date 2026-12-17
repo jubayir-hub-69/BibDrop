@@ -3,16 +3,37 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "BibDrop Photographer / Seller staging and Fiber invoice service.",
+  "description": "BibDrop Photographer / Seller staging pipeline and stoppable Fiber gallery server.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.typecheck.json --noEmit",
+    "test": "vitest run",
     "dev": "tsx watch src/index.ts",
-    "build": "node --input-type=commonjs -e \"const fs=require('node:fs'),{execFileSync}=require('node:child_process');if(!fs.existsSync('src')){console.log('@bibdrop/seller: no src/ yet, skipping build');process.exit(0);}execFileSync(process.execPath,[require.resolve('typescript/bin/tsc'),'-p','tsconfig.json'],{stdio:'inherit'})\"",
-    "typecheck": "node --input-type=commonjs -e \"const fs=require('node:fs'),{execFileSync}=require('node:child_process');if(!fs.existsSync('src')){console.log('@bibdrop/seller: no src/ yet, skipping typecheck');process.exit(0);}execFileSync(process.execPath,[require.resolve('typescript/bin/tsc'),'--noEmit','-p','tsconfig.json'],{stdio:'inherit'})\"",
+    "start": "node dist/index.js",
+    "pack": "tsx src/cli.ts",
     "clean": "node --input-type=commonjs -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\""
   },
   "dependencies": {
-    "@bibdrop/shared": "0.1.0",
+    "@bibdrop/api": "*",
+    "@bibdrop/shared": "*",
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/cors": "^11.4.3",
+    "@fastify/helmet": "^13.2.1",
+    "@fastify/multipart": "^10.1.10",
     "better-sqlite3": "^13.2.0",
+    "fastify": "^5.12.10",
     "sharp": "^0.35.6",
     "zod": "^4.6.7"
   },

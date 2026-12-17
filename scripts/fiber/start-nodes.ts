@@ -11,7 +11,8 @@
  * commands in the same shell invocation or run under a daemon task.
  *
  * Usage:
- *   npx tsx scripts/fiber/start-nodes.ts [--role sponsor|seller] [--timeout-ms 60000]
+ *   npx tsx scripts/fiber/start-nodes.ts [--role sponsor|seller] [--timeout-ms 60000] [--connect | --no-connect]
+ *   (`--connect` defaults to true when starting both nodes, false for a single `--role`.)
  */
 
 import { spawn } from 'node:child_process';
@@ -21,6 +22,7 @@ import {
   FIBER_DATA_DIR,
   NODE_ROLES,
   createNodeClient,
+  ensureSponsorSellerConnected,
   getFnnBinaryPath,
   getNodeSpec,
   isProcessAlive,
@@ -183,11 +185,17 @@ async function waitForNodeInfo(
 export async function startNodes(
   roles: readonly NodeRole[] = NODE_ROLES,
   timeoutMs = 60_000,
+  options: { connect?: boolean } = {},
 ): Promise<void> {
   const dotEnv = parseDotEnv();
   for (const role of roles) {
     const spec = getNodeSpec(role, dotEnv);
     await startNode(spec, dotEnv, timeoutMs);
+  }
+  const bothStarted = roles.includes('sponsor') && roles.includes('seller');
+  const shouldConnect = options.connect ?? bothStarted;
+  if (shouldConnect) {
+    await ensureSponsorSellerConnected(dotEnv);
   }
 }
 
@@ -195,6 +203,12 @@ const isMain = process.argv[1]?.replace(/\\/g, '/').endsWith('scripts/fiber/star
 if (isMain) {
   const argv = process.argv.slice(2);
   const roleFlag = parseCliFlag(argv, 'role');
+  const hasConnect = argv.includes('--connect');
+  const hasNoConnect = argv.includes('--no-connect');
+  if (hasConnect && hasNoConnect) {
+    console.error('[start-nodes] ERROR: cannot pass both --connect and --no-connect');
+    process.exit(1);
+  }
   let timeoutMs: number;
   try {
     timeoutMs = parsePositiveIntFlag(parseCliFlag(argv, 'timeout-ms'), 60_000, 'timeout-ms');
@@ -210,7 +224,8 @@ if (isMain) {
     }
     roles = [roleFlag];
   }
-  startNodes(roles, timeoutMs).catch((err) => {
+  const connectOpt = hasConnect ? true : hasNoConnect ? false : undefined;
+  startNodes(roles, timeoutMs, connectOpt !== undefined ? { connect: connectOpt } : {}).catch((err) => {
     console.error(`[start-nodes] ERROR: ${err instanceof Error ? err.message : String(err)}`);
     process.exit(1);
   });
