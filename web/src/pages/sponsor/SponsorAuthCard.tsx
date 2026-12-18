@@ -48,9 +48,9 @@ export function SponsorAuthCard({ notice, onAuthenticated }: SponsorAuthCardProp
         } else if (err.status === 429) {
           const wait = err.retryAfterSeconds ?? 60;
           setErrorMsg(`Too many sign-in attempts. Please wait ${wait} seconds before trying again.`);
-        } else if (err.networkError) {
+        } else if (err.networkError || err.status === 404) {
           setErrorMsg(
-            'Unable to reach the Sponsor API. Verify that the backend server is running and try again.',
+            'Sponsor API is not connected to this deployment. Verify that the backend server is running and try again.',
           );
         } else {
           setErrorMsg(err.message || 'Sign-in failed.');

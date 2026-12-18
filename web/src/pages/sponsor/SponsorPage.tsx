@@ -147,9 +147,9 @@ export function SponsorPage() {
         if (controller.signal.aborted) {
           return;
         }
-        if (isApiClientError(err) && err.networkError) {
+        if (isApiClientError(err) && (err.networkError || err.status === 404)) {
           setAuthNotice(
-            'Unable to reach the Sponsor API. Start the backend server, then sign in below.',
+            'Sponsor API is offline on this deployment. Connect a live Sponsor API backend (or run locally on :4000), then sign in below.',
           );
         }
         setAuthState('unauthenticated');
