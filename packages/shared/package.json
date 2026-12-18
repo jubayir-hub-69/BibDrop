@@ -2,6 +2,7 @@
   "name": "@bibdrop/shared",
   "version": "0.1.0",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "description": "Shared cryptographic primitives, integer shannon math, domain schemas, errors, and redacting logger for BibDrop.",
   "main": "./dist/index.js",

@@ -2,6 +2,7 @@
   "name": "bibdrop",
   "version": "0.1.0",
   "private": true,
+  "license": "Apache-2.0",
   "description": "BibDrop — Sponsor-funded race photo delivery: Fiber pays the photographer and releases the secret that unlocks the selected photo.",
   "engines": {
     "node": ">=22.0.0",

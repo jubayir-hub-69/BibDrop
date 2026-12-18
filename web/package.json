@@ -2,6 +2,7 @@
   "name": "@bibdrop/web",
   "version": "0.1.0",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "description": "BibDrop web interface (runner pass gallery, claim & download flow, sponsor admin console, seller gallery).",
   "scripts": {

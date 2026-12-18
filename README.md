@@ -15,6 +15,7 @@
 | **Source Repository** | [https://github.com/jubayir-hub-69/BibDrop](https://github.com/jubayir-hub-69/BibDrop) |
 | **Protocol & Network** | Native `nervosnetwork/fiber` **`v0.10.1`** (`Fibt`, `sha256` invoices, CKB Pudge Testnet, zero mocked payment paths in `src/`) |
 | **Verification Suite** | `npm run clean` -> `npm run typecheck` -> `npm run build` -> `npm test`: **`131/131` passing** across 10 test suites (Node.js `22+`) |
+| **License** | [Apache License 2.0](LICENSE) (`Apache-2.0`) |
 
 ---
 
@@ -295,6 +296,7 @@ BibDrop/
 ├── tests/                 # 2,000-runner scale, concurrency, crash-recovery & zero-mock hygiene tests
 ├── Dockerfile             # Single-container 24/7 Railway build (two native Fiber v0.10.1 nodes + Sponsor API + SQLite WAL)
 ├── railway.json           # Railway Dockerfile build & /api/health check configuration
+├── LICENSE                # Apache License 2.0
 ├── docs/
 │   ├── architecture/
 │   │   ├── system-design.md               # Deep architecture, trust boundaries, state machines & scaling
@@ -313,6 +315,12 @@ BibDrop/
 - **Judge Testing Guide:** [docs/submission/judge-testing-guide.md](docs/submission/judge-testing-guide.md)
 - **90-Second Demo Script:** [docs/submission/demo-script-90s.md](docs/submission/demo-script-90s.md)
 - **CKBoost Submission Dossier:** [docs/submission/ckboost-draft-notes.md](docs/submission/ckboost-draft-notes.md)
+
+---
+
+## License
+
+Copyright 2026 BibDrop (`jubayir-hub-69`). Licensed under the **[Apache License, Version 2.0](LICENSE)**.
 
 ---
 
