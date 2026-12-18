@@ -165,7 +165,7 @@ Returns `200`:
 
 ### 6.2 Runner Pass & Claim Flow (`api/src/routes/claim.ts`)
 
-#### `POST /api/passes/session` (Public; optional-origin check; rate-limited: 600/min overall + 30/min failed per IP)
+#### `POST /api/passes/session` (Public; optional-origin check; rate-limited: 6,000/min overall + 120/min failed per IP)
 Exchanges a raw runner pass token (from URL fragment `/claim#<token>`) for an `HttpOnly` `bibdrop_pass_session` cookie. Never echoes the token.
 
 - **Body:** `{ "token": "<base64url pass token>" }`

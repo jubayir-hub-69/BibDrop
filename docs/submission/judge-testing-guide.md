@@ -6,43 +6,43 @@
 
 Start with the two quickest verification paths below, then optionally reproduce locally or offline:
 
-- **Path 1 — Watch the Live Testnet Proof (~90 sec):** See a real CKB Pudge testnet Fiber settlement end-to-end.
-- **Path 2 — Explore the Hosted Interface (~2 min):** Inspect the public Vercel app (`https://bibdrop.vercel.app`) signed out, including `/docs` protocol diagrams and clickable Pudge Testnet TX explorer links.
+- **Path 1 — Watch the Live Testnet Walkthrough (3:29, 1080p60):** Watch **[https://youtu.be/N1BLfgekecg](https://youtu.be/N1BLfgekecg)** (or play inline at `https://bibdrop.vercel.app/docs#demo-video`) showing real CKB Pudge testnet Fiber settlement end-to-end.
+- **Path 2 — Explore & Test the Hosted 24/7 App (~2 min):** Open `https://bibdrop.vercel.app` (signed out), connected live to our self-hosted Railway CKB Pudge testnet stack (`Sponsor API + two native Fiber v0.10.1 nodes`), including `/docs` inline video, protocol diagrams, and clickable Pudge Testnet TX explorer links.
 - **Path 3 — Reproduce Locally on CKB Pudge Testnet (~10–15 min):** Optional full two-node `fnn v0.10.1` run from a clean checkout.
 - **Path 4 — Offline Automated Verification Suite (~1 min):** Run all `131` typecheck, build, crypto, scale, and recovery tests with zero faucet tokens.
 
 ---
 
-## Path 1 — Watch the Live Testnet Proof (90-Second Video)
+## Path 1 — Watch the Live Testnet Walkthrough (3:29 Video, 1080p60)
 
-- **Demo Video Link:** *Submitted in CKBoost Quest 3.2 (verify signed-out playback from start to finish; filming runbook in [demo-script-90s.md](./demo-script-90s.md)).*
+- **Public YouTube Link (Signed-Out Playable):** **[https://youtu.be/N1BLfgekecg](https://youtu.be/N1BLfgekecg)** (also embedded inline inside **[https://bibdrop.vercel.app/docs#demo-video](https://bibdrop.vercel.app/docs#demo-video)** with clickable chapter jumps).
 - **On-Chain Pudge Testnet Channel Funding Proof (`500 tCKB`, block `0x1654601`, committed):**  
   `https://testnet.explorer.nervos.org/transaction/0x2c4fb67421372a0a92298cf9b85bfdd8d3d162a818f8ba0e6f5daa806c02fd5e`
-- **What the live walkthrough demonstrates:**
-  1. Event created under a `2.002 tCKB` sponsor-side budget cap with 6 staged encrypted photos.
-  2. Only the photographer's gallery (`:4020`) is stopped (Sponsor API and both `fnn v0.10.1` nodes stay online).
-  3. Runner #1 redeems a private pass without a wallet, unlocks via real Fiber settlement, views matching masked payer/seller receipts (invoice marked `Paid`), downloads the EXIF-free master, and refreshes to re-download free while Seller `Paid` stays at `1`.
-  4. Runner #2 claims the final slot and Runner #3 is blocked cleanly at the sponsor-side cap (`409 CAP_REACHED`, zero payment).
+- **What the live walkthrough demonstrates (with chapter timestamps):**
+  1. `0:00 – 1:02`: Three-party problem framing, cryptographic HKDF-SHA256 + AES-256-GCM binding, and architecture boundaries.
+  2. `1:02 – 1:31`: Live Sponsor Console on `https://bibdrop.vercel.app/sponsor` backed by a real `500 tCKB` CKB Pudge Fiber `v0.10.1` channel (`ChannelReady 1/1`), `50.05 tCKB` sponsor-side budget cap, and 40 staged encrypted offers.
+  3. `1:31 – 2:19`: Wallet-free runner claim (`Bib #1002`) on `https://bibdrop.vercel.app/claim` — `#<token>` scrubbed immediately, live SSE Fiber settlement (`0x459c5d...b92bf4` / `0x78af54...c378af`), and unwatermarked `81,262 B` EXIF-free JPEG downloaded.
+  4. `2:19 – 3:29`: Hard refresh into `Repeat Visit Recovered` (`2x` downloads = `1` payout, channel `398/2 tCKB`, ledger `Invariant Verified`), live `Seller Gallery :4020` offline resilience view (`/seller`), and 2,000-runner scale/security verification.
 
 ---
 
-## Path 2 — Explore the Hosted Interface (`https://bibdrop.vercel.app`)
+## Path 2 — Explore the Hosted 24/7 Live App (`https://bibdrop.vercel.app`)
 
 - **Hosted URL (Public, No Login Wall):** `https://bibdrop.vercel.app`
 - **Source Repository (Public):** `https://github.com/jubayir-hub-69/BibDrop`
-- **Deployment Mode (Honest Disclosure):** Static frontend hosted on Vercel (`web/` root directory, Vite SPA). No public Fiber node is attached to Vercel, so both header pills and the footer honestly display `API Offline (Connect Backend or Run Locally)`.
+- **Deployment Mode (Honest Disclosure):** Vite React frontend on Vercel (`web/` root directory) proxying `/api/((?!gallery(?:/|$)).*)` first-party to our self-hosted Railway container running two native **`fnn v0.10.1`** nodes on CKB Pudge testnet + Sponsor API + SQLite WAL (`Sponsor API: Online (schema v1)`). `Seller Gallery (:4020)` is kept intentionally offline (`404` on `/api/gallery/*`) to demonstrate live gallery-outage resilience while staged offers settle over Fiber.
 
-### What a Signed-Out Visitor Can Inspect Immediately (No Backend Needed)
+### What a Signed-Out Visitor Can Inspect Immediately
 
-| Route | What You Can Inspect Signed Out | Requires Connected Backend? |
+| Route | What You Can Inspect Signed Out | Requires Credentials / Local Node? |
 | :--- | :--- | :--- |
-| **`/` (Overview)** | Live `/api/health` & `/api/gallery/health` status disclosure, hosted-preview guide banner, 3-step protocol summary, Light / System / Dark theme toggle, and responsive layout (mobile/tablet/desktop). | Only for green `Online` badges |
-| **`/docs` (Docs)** | Interactive `BD-PROTO-1` Protocol Handbook (Custody Matrix, 8-step HTLC Wire Inspector, Cryptographic Envelope Byte Ruler, 5-scenario State Machine & Failure Explorer, scale/security invariants, and clickable `testnet.explorer.nervos.org` TX proofs + direct RPC verification command). | No — 100% inspectable signed out |
-| **`/claim` (Runner Claim)** | Wallet-free private pass entry card, `#<token>` URL-fragment scrubbing UX, and clean offline handling without noisy errors. | Yes — live pass exchange, SSE unlock & download |
-| **`/sponsor` (Sponsor Console)** | Operator sign-in gate (`HttpOnly` cookie session, CSRF-protected mutations). | Yes — live event cap, QR batch minting, ledger CSV & reconciler |
-| **`/seller` (Seller Gallery)** | **Photographer Gallery Offline** resilience view (`Last probe: Local seller gallery not connected on :4020`) with local startup commands explaining why staged offers remain claimable during a gallery outage. | Yes — live local `:4020` photo packing, invoice polling & repair |
+| **`/` (Overview)** | Live `/api/health` (`Sponsor API: Online (schema v1)`) & `/api/gallery/health` (`Offline — staged offers remain claimable`) probes, 3-step protocol summary, Light / System / Dark theme toggle, and responsive layout. | No |
+| **`/docs` (Docs)** | Inline playable **Demo Video** (`§01`, chapter jumps play inside the page) + Interactive `BD-PROTO-1` Protocol Handbook (Custody Matrix, 8-step HTLC Wire Inspector, Cryptographic Envelope Byte Ruler, 5-scenario State Machine & Failure Explorer, scale/security invariants, and clickable `testnet.explorer.nervos.org` TX proofs + direct RPC verification command). | No — 100% inspectable signed out |
+| **`/claim` (Runner Claim)** | Wallet-free private pass entry card and `#<token>` URL-fragment scrubbing UX. Paste any judge `/claim#<token>` test pass (if supplied in CKBoost) to trigger a real live CKB Pudge Fiber settlement and download an unwatermarked master immediately. | Live pass link (or local quickstart) |
+| **`/sponsor` (Sponsor Console)** | Operator sign-in gate (`HttpOnly` cookie session, CSRF-protected mutations) backed by the live Railway Sponsor API. | Sponsor password (or local quickstart) |
+| **`/seller` (Seller Gallery)** | **Photographer Gallery Offline** resilience view (`Last probe: Local seller gallery not connected on :4020`) demonstrating why already-staged offers remain claimable during a gallery outage. | Local `:4020` for live packing & repair |
 
-*(Optional: to attach a self-hosted Sponsor API + `fnn` node to Vercel while keeping `HttpOnly; SameSite=Lax` cookies first-party, add a `/api/:path*` rewrite in `web/vercel.json` above the SPA fallback or set `VITE_SPONSOR_API_URL` / `VITE_SELLER_GALLERY_URL`.)*
+*(The first-party `/api/((?!gallery(?:/|$)).*)` rewrite in `web/vercel.json` keeps `HttpOnly; SameSite=Lax` cookies first-party while leaving `/api/gallery/*` unproxied so `/seller` accurately reflects local gallery availability.)*
 
 ---
 

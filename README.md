@@ -6,15 +6,23 @@
 
 **Sponsor-funded race photo delivery on Nervos Fiber Network: Fiber pays the photographer and releases the secret needed to unlock the selected photo. If the file needs repair after payment, the sponsor isn't charged again for that claim.**
 
-[Hosted Interface](https://bibdrop.vercel.app) · [Live Protocol Docs](https://bibdrop.vercel.app/docs) · [System Design](docs/architecture/system-design.md) · [API Contract](docs/architecture/api-contract.md) · [Judge Testing Guide](docs/submission/judge-testing-guide.md) · [90s Demo Script](docs/submission/demo-script-90s.md)
+[Live App](https://bibdrop.vercel.app) · [Demo Video](https://youtu.be/N1BLfgekecg) · [Live Protocol Docs](https://bibdrop.vercel.app/docs) · [System Design](docs/architecture/system-design.md) · [API Contract](docs/architecture/api-contract.md) · [Judge Testing Guide](docs/submission/judge-testing-guide.md)
 
 | Surface | Details |
 | :--- | :--- |
-| **Demo Video (90s Live Testnet)** | **Pending upload** — add the verified signed-out playable video URL here and in CKBoost Quest 3.2 (filming runbook: [docs/submission/demo-script-90s.md](docs/submission/demo-script-90s.md)) |
-| **Hosted Product Interface (Public)** | [https://bibdrop.vercel.app](https://bibdrop.vercel.app) — static frontend interface (`/`, `/claim`, `/sponsor`, `/seller`, `/docs`); explore the protocol walkthrough & Pudge TX proofs at `/docs` without a backend, or run locally for live testnet settlement |
+| **Demo Video (Live Testnet, 3:29, 1080p60)** | **[https://youtu.be/N1BLfgekecg](https://youtu.be/N1BLfgekecg)** — signed-out playable end-to-end CKB Pudge Testnet walkthrough (also playable inline inside [bibdrop.vercel.app/docs](https://bibdrop.vercel.app/docs#demo-video)) |
+| **Hosted Live Application (Public 24/7)** | [https://bibdrop.vercel.app](https://bibdrop.vercel.app) — React frontend (`/`, `/claim`, `/sponsor`, `/seller`, `/docs`) proxying `/api/*` to our self-hosted Railway CKB Pudge Testnet stack (`Sponsor API + two native Fiber v0.10.1 nodes`); `/api/gallery/*` (`:4020`) stays intentionally offline to demonstrate live gallery-outage resilience |
 | **Source Repository** | [https://github.com/jubayir-hub-69/BibDrop](https://github.com/jubayir-hub-69/BibDrop) |
 | **Protocol & Network** | Native `nervosnetwork/fiber` **`v0.10.1`** (`Fibt`, `sha256` invoices, CKB Pudge Testnet, zero mocked payment paths in `src/`) |
 | **Verification Suite** | `npm run clean` -> `npm run typecheck` -> `npm run build` -> `npm test`: **`131/131` passing** across 10 test suites (Node.js `22+`) |
+
+---
+
+## Live Demo Walkthrough
+
+[![Watch the BibDrop Live CKB Pudge Testnet Walkthrough (3:29, 1080p60)](https://i.ytimg.com/vi/N1BLfgekecg/maxresdefault.jpg)](https://youtu.be/N1BLfgekecg)
+
+*Click above to watch on YouTube ([https://youtu.be/N1BLfgekecg](https://youtu.be/N1BLfgekecg)), or play inline with chapter jump controls at **[bibdrop.vercel.app/docs#demo-video](https://bibdrop.vercel.app/docs#demo-video)**.*
 
 ---
 
@@ -134,6 +142,7 @@ All end-to-end payment, preimage recovery, restart-persistence, gallery-outage, 
 | **Gate #2 — Live Cross-Service Smoke (`api` + `seller` + `fnn`)** | Packed `632 B`-EXIF sample photo -> stopped Seller Gallery (`:4020`) -> Runner settled in `270 ms` (`0x97473d...b3fa3a`), decrypted EXIF-free JPEG twice (`downloadCount=2`, `Paid=1`, `399/1 -> 398/2 tCKB`). |
 | **Gate #3 — `npx tsx scripts/live-e2e-testnet.ts` (3-Pass / 2-Payout / Repair)** | Staged 6 real `Fibt` invoices -> stopped `:4020` -> Pass #1 settled in `213 ms` (`0x827ae7...5c3d8a`, 2 free downloads, angle B `409`), Pass #2 settled in `214 ms` (`0x84b335...350cd1`), Pass #3 blocked `409 CAP_REACHED` (`0` Fiber session), disk corruption `503 DELIVERY_NEEDS_REPAIR` -> seller repair `200` (`0` second charge) -> channel `398/2 -> 396/4 tCKB` (`reconciliationInvariantOk=true`). |
 | **Gate #4 — Live Browser E2E (`http://127.0.0.1:5173`, Mobile + Desktop)** | Redeemed `#<token>` on Mobile `390x844` (URL scrubbed to `/claim`), live SSE unlock (`0x77439d...d21a70` / `0x1321b9...5e00f6`), downloaded `bib-1001-1001-a.jpg` (`79,137 B`), reloaded into `Repeat Visit Recovered`, `/seller` confirmed `Paid Invoices: 1`, channel `396/4 -> 395/5 tCKB`. |
+| **Gate #5 — Live 24/7 Hosted Stack (`https://bibdrop.vercel.app`)** | Separate self-hosted Railway container running two native `fnn v0.10.1` nodes (`500 tCKB` Pudge private channel, `ChannelReady 1/1`, `400 tCKB` initial outbound) + Sponsor API behind Vercel `/api/*` rewrite (`Seller Gallery :4020` intentionally offline). Verified two live runner claims directly on `https://bibdrop.vercel.app/claim`: `Bib #1001` (`0x660db2...194101` / `0xe6acff...93706b`, `80,686 B` JPEG, `2x` downloads = `1` payout) & `Bib #1002` (`0x459c5d...b92bf4` / `0x78af54...c378af`, `81,262 B` JPEG, `2x` downloads = `1` payout); live channel updated `400/0 -> 398/2 tCKB`, `reconciliationInvariantOk=true`. |
 
 > [!NOTE]
 > **Direct CKB Testnet RPC Verification:** If the CKB Explorer UI transiently displays `Untracked` during initial fetch or indexer lag, you can verify `status: "committed"` directly against the public CKB Testnet RPC (`https://testnet.ckb.dev/`):
@@ -267,7 +276,7 @@ Per hackathon rules on honest disclosure:
 | Category | Details |
 | :--- | :--- |
 | **Works Live Today** | Real two-node Nervos Fiber `v0.10.1` CKB Pudge testnet channels, `sha256` `Fibt` invoice generation/validation, live `send_payment` / `get_payment` preimage recovery (surviving `fnn` restarts), HKDF-SHA256 + AES-256-GCM + length-prefixed AAD encryption/decryption, EXIF/GPS stripping, atomic SQLite WAL reservations & double-entry CSV ledger, SSE live claim updates, zero-second-charge ciphertext repair, stoppable Seller Gallery (`:4020`), printable batched QR pass sheets, Light/Dark/System UI, and `/docs` interactive protocol architecture view. **Zero mocked or fake payment paths exist in `api/src/`, `seller/src/`, or `web/src/`.** |
-| **Local / Self-Hosted Requirement** | Because there is **no shared public Fiber LSP** for this hackathon, live Fiber settlement requires running the two `fnn v0.10.1` nodes locally (via the Quickstart above) or on your own public server. Any standalone hosted web UI preview without a paired backend/Fiber node cannot execute live testnet settlements by itself and honestly reports `API Offline` in both the header and footer. |
+| **Self-Hosted Node Architecture** | Because there is **no shared public Fiber LSP** for this hackathon, live Fiber settlement runs on our own two self-hosted `fnn v0.10.1` nodes—deployed 24/7 on Railway behind `https://bibdrop.vercel.app` (`/api/*` proxy) and reproducible locally via the Quickstart above. On the hosted deployment, `Seller Gallery (:4020)` is kept intentionally offline (`404` on `/api/gallery/*`) to demonstrate live gallery-outage resilience; if the backend container is ever paused or self-hosted without a backend, the UI honestly reports `Sponsor API: Offline` in both the header and footer. |
 | **Test-Only Stubs** | Automated unit/integration tests (`api/test/`, `seller/test/`, `tests/`) use deterministic loopback HTTP Fiber RPC test harnesses strictly inside test files so `npm test` runs offline in seconds without requiring faucet funds. Production code contains no mock/demo toggle. |
 | **Explicitly Out of Scope** | Facial recognition / automated OCR bib tagging (manual bib codes avoid biometric privacy/GDPR scope), CKB mainnet deployment or real funds, Hosted LSP (`v0.11.0-rc1` is devnet/testnet only), browser WASM Fiber node (`@nervosnetwork/fiber-js`), and custom on-chain CKB escrow smart contracts (Fiber HTLC preimage release eliminates the need for an on-chain escrow contract). |
 
@@ -282,8 +291,10 @@ BibDrop/
 ├── seller/                # Stoppable Seller Gallery (:4020), sharp EXIF-strip/watermark packer, CLI, repair workflow
 ├── web/                   # React 19 + Vite 8 UI (/claim, /sponsor, /seller, /docs, printable QR sheets, Light/Dark/System)
 ├── db/schema.sql          # SQLite WAL schema v1 + composite scale indexes
-├── scripts/               # env:init, Fiber v0.10.1 install/setup/start/stop/status/open-channel/prove, live E2E & stack
+├── scripts/               # env:init, Fiber v0.10.1 install/setup/start/stop/status/open-channel/prove, Railway entrypoint, live E2E & stack
 ├── tests/                 # 2,000-runner scale, concurrency, crash-recovery & zero-mock hygiene tests
+├── Dockerfile             # Single-container 24/7 Railway build (two native Fiber v0.10.1 nodes + Sponsor API + SQLite WAL)
+├── railway.json           # Railway Dockerfile build & /api/health check configuration
 ├── docs/
 │   ├── architecture/
 │   │   ├── system-design.md               # Deep architecture, trust boundaries, state machines & scaling
@@ -293,7 +304,7 @@ BibDrop/
 │       ├── demo-script-90s.md             # Shot-by-shot 90s walkthrough & pre-filming checklist
 │       ├── judge-testing-guide.md         # Step-by-step judge testing instructions (hosted + local testnet)
 │       └── ckboost-draft-notes.md         # Structured Quest 2 & Quest 3 submission dossier
-└── web/vercel.json                        # Vercel SPA rewrite & security header configuration
+└── web/vercel.json                        # Vercel first-party /api/* Railway rewrite, SPA fallback & security headers
 ```
 
 - **Architecture & System Design:** [docs/architecture/system-design.md](docs/architecture/system-design.md)

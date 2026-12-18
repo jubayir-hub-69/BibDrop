@@ -6,14 +6,43 @@ export interface DocSectionMeta {
 }
 
 export const DOC_SECTIONS: readonly DocSectionMeta[] = [
-  { id: 'guarantees', numeral: '§01', shortLabel: 'Guarantees', title: 'Guarantees & Boundaries' },
-  { id: 'custody', numeral: '§02', shortLabel: 'Custody Matrix', title: 'Three-Party Custody Matrix' },
-  { id: 'wire-inspector', numeral: '§03', shortLabel: 'Wire Inspector', title: 'HTLC Wire Inspector' },
-  { id: 'envelope', numeral: '§04', shortLabel: 'Crypto Envelope', title: 'Cryptographic Envelope' },
-  { id: 'state-machine', numeral: '§05', shortLabel: 'State & Failures', title: 'State Machine & Failure Explorer' },
-  { id: 'invariants', numeral: '§06', shortLabel: 'Invariants & Scale', title: 'Security & Scale Invariants' },
-  { id: 'pudge-proof', numeral: '§07', shortLabel: 'Testnet Dossier', title: 'Testnet Proof Dossier' },
-  { id: 'reproduce', numeral: '§08', shortLabel: 'Reproduce', title: 'Reproduce Locally' },
+  { id: 'demo-video', numeral: '§01', shortLabel: 'Demo Video', title: 'Live Testnet Demo' },
+  { id: 'guarantees', numeral: '§02', shortLabel: 'Guarantees', title: 'Guarantees & Boundaries' },
+  { id: 'custody', numeral: '§03', shortLabel: 'Custody Matrix', title: 'Three-Party Custody Matrix' },
+  { id: 'wire-inspector', numeral: '§04', shortLabel: 'Wire Inspector', title: 'HTLC Wire Inspector' },
+  { id: 'envelope', numeral: '§05', shortLabel: 'Crypto Envelope', title: 'Cryptographic Envelope' },
+  { id: 'state-machine', numeral: '§06', shortLabel: 'State & Failures', title: 'State Machine & Failure Explorer' },
+  { id: 'invariants', numeral: '§07', shortLabel: 'Invariants & Scale', title: 'Security & Scale Invariants' },
+  { id: 'pudge-proof', numeral: '§08', shortLabel: 'Testnet Dossier', title: 'Testnet Proof Dossier' },
+  { id: 'reproduce', numeral: '§09', shortLabel: 'Reproduce', title: 'Reproduce Locally' },
+] as const;
+
+export interface WalkthroughChapter {
+  startSeconds: number;
+  timeLabel: string;
+  label: string;
+}
+
+export const WALKTHROUGH_VIDEO = {
+  videoId: 'N1BLfgekecg',
+  title: 'Live Testnet End-to-End Walkthrough',
+  iframeTitle: 'BibDrop Live CKB Pudge Testnet Walkthrough Video',
+  durationLabel: '3:29',
+  qualityLabel: '1080p60 · CKB Pudge',
+  watchUrl: 'https://youtu.be/N1BLfgekecg',
+  embedBaseUrl: 'https://www.youtube-nocookie.com/embed/N1BLfgekecg',
+  posterMaxResUrl: 'https://i.ytimg.com/vi/N1BLfgekecg/maxresdefault.jpg',
+  posterFallbackUrl: 'https://i.ytimg.com/vi/N1BLfgekecg/hqdefault.jpg',
+} as const;
+
+export const WALKTHROUGH_CHAPTERS: readonly WalkthroughChapter[] = [
+  { startSeconds: 0, timeLabel: '0:00', label: 'Problem & 3-Party Model' },
+  { startSeconds: 31, timeLabel: '0:31', label: 'Architecture & HTLC Protocol' },
+  { startSeconds: 62, timeLabel: '1:02', label: 'Sponsor Console & 500 tCKB Channel' },
+  { startSeconds: 91, timeLabel: '1:31', label: 'Wallet-Free Claim & Preimage Unlock' },
+  { startSeconds: 139, timeLabel: '2:19', label: 'Free Repeat Visit & Ledger Audit' },
+  { startSeconds: 162, timeLabel: '2:42', label: 'Gallery Outage Resilience' },
+  { startSeconds: 186, timeLabel: '3:06', label: 'Scale, Security & Live Stack' },
 ] as const;
 
 export const SPEC_METADATA: readonly { term: string; value: string }[] = [

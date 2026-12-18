@@ -218,7 +218,7 @@ BibDrop is designed so a 2,000-runner regional race behaves just as predictably 
 - **No raw secrets in URLs, logs, or `localStorage`:** Runner `#<token>` fragments are scrubbed synchronously on mount (`pass-token.ts`) before `POST /api/passes/session`; `web/` uses `localStorage` strictly for `bibdrop_theme` (`light | dark | system`); `packages/shared/src/logger.ts` redacts sensitive keys.
 - **Strict cookie & CSRF defense:** All session cookies are `HttpOnly`, `SameSite=Lax`, `Path=/` (`Secure` on HTTPS). Cookie-authenticated mutations enforce `Origin`/`Referer` exact matching against explicit `CORS_ORIGINS` (`403 FORBIDDEN_ORIGIN`; wildcard `*` rejected at config load).
 - **Rate limiting (`MemoryRateLimiter`, capped key map):**
-  - `POST /api/passes/session`: `600/min` overall + `30/min` failed per IP
+  - `POST /api/passes/session`: `6,000/min` overall + `120/min` failed per IP (sized for 2,000-runner finish-line bursts behind shared venue Wi-Fi/NAT)
   - `POST /api/claim`: `30/min` per pass
   - `POST /api/admin/auth/login`: `15/min` per IP
   - `POST /api/gallery/auth/login`: `20/min` per IP

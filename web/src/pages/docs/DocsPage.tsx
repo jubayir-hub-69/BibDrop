@@ -16,6 +16,7 @@ import {
 import { CustodyMatrix, EnvelopeRuler } from './EnvelopeAndCustody';
 import { HtlcWireInspector } from './ProtocolDiagramSvg';
 import { StateMachineExplorer } from './StateMachineExplorer';
+import { WalkthroughVideoPlayer } from './WalkthroughVideoPlayer';
 import './docs.css';
 
 type EnvStatus = 'loading' | 'online' | 'offline';
@@ -191,11 +192,32 @@ export function DocsPage() {
             </div>
           </header>
 
-          {/* §01 Guarantees & Boundaries */}
-          <section id="guarantees" className="docs-section" aria-labelledby="heading-guarantees">
+          {/* §01 Live Demo Video */}
+          <section id="demo-video" className="docs-section" aria-labelledby="heading-demo-video">
             <div className="docs-sec-head">
               <span className="docs-sec-num mono" aria-hidden="true">
                 §01
+              </span>
+              <div>
+                <h2 id="heading-demo-video" className="docs-sec-title">
+                  Live Testnet Demo Video
+                </h2>
+                <p className="docs-sec-sub">
+                  Watch the full end-to-end CKB Pudge Testnet walkthrough directly in this page —
+                  covering sponsor cap setup, real Fiber <code className="mono">v0.10.1</code> HTLC
+                  preimage unlock, free repeat downloads, and gallery-outage resilience.
+                </p>
+              </div>
+            </div>
+
+            <WalkthroughVideoPlayer />
+          </section>
+
+          {/* §02 Guarantees & Boundaries */}
+          <section id="guarantees" className="docs-section" aria-labelledby="heading-guarantees">
+            <div className="docs-sec-head">
+              <span className="docs-sec-num mono" aria-hidden="true">
+                §02
               </span>
               <div>
                 <h2 id="heading-guarantees" className="docs-sec-title">
@@ -226,11 +248,11 @@ export function DocsPage() {
             </dl>
           </section>
 
-          {/* §02 Three-Party Custody Matrix */}
+          {/* §03 Three-Party Custody Matrix */}
           <section id="custody" className="docs-section" aria-labelledby="heading-custody">
             <div className="docs-sec-head">
               <span className="docs-sec-num mono" aria-hidden="true">
-                §02
+                §03
               </span>
               <div>
                 <h2 id="heading-custody" className="docs-sec-title">
@@ -247,7 +269,7 @@ export function DocsPage() {
             <CustodyMatrix />
           </section>
 
-          {/* §03 HTLC Wire Inspector */}
+          {/* §04 HTLC Wire Inspector */}
           <section
             id="wire-inspector"
             className="docs-section"
@@ -255,7 +277,7 @@ export function DocsPage() {
           >
             <div className="docs-sec-head">
               <span className="docs-sec-num mono" aria-hidden="true">
-                §03
+                §04
               </span>
               <div>
                 <h2 id="heading-wire-inspector" className="docs-sec-title">
@@ -271,11 +293,11 @@ export function DocsPage() {
             <HtlcWireInspector />
           </section>
 
-          {/* §04 Cryptographic Envelope */}
+          {/* §05 Cryptographic Envelope */}
           <section id="envelope" className="docs-section" aria-labelledby="heading-envelope">
             <div className="docs-sec-head">
               <span className="docs-sec-num mono" aria-hidden="true">
-                §04
+                §05
               </span>
               <div>
                 <h2 id="heading-envelope" className="docs-sec-title">
@@ -292,7 +314,7 @@ export function DocsPage() {
             <EnvelopeRuler />
           </section>
 
-          {/* §05 Claim State Machine & Failure-Mode Explorer */}
+          {/* §06 Claim State Machine & Failure-Mode Explorer */}
           <section
             id="state-machine"
             className="docs-section"
@@ -300,7 +322,7 @@ export function DocsPage() {
           >
             <div className="docs-sec-head">
               <span className="docs-sec-num mono" aria-hidden="true">
-                §05
+                §06
               </span>
               <div>
                 <h2 id="heading-state-machine" className="docs-sec-title">
@@ -316,11 +338,11 @@ export function DocsPage() {
             <StateMachineExplorer />
           </section>
 
-          {/* §06 Security & Scale Invariants */}
+          {/* §07 Security & Scale Invariants */}
           <section id="invariants" className="docs-section" aria-labelledby="heading-invariants">
             <div className="docs-sec-head">
               <span className="docs-sec-num mono" aria-hidden="true">
-                §06
+                §07
               </span>
               <div>
                 <h2 id="heading-invariants" className="docs-sec-title">
@@ -368,11 +390,11 @@ export function DocsPage() {
             </ol>
           </section>
 
-          {/* §07 Testnet Proof Dossier */}
+          {/* §08 Testnet Proof Dossier */}
           <section id="pudge-proof" className="docs-section" aria-labelledby="heading-proof">
             <div className="docs-sec-head">
               <span className="docs-sec-num mono" aria-hidden="true">
-                §07
+                §08
               </span>
               <div>
                 <h2 id="heading-proof" className="docs-sec-title">
@@ -485,14 +507,33 @@ export function DocsPage() {
                   );
                 })}
               </ol>
+
+              <div className="docs-rpc-verify-note">
+                <p className="text-xs text-secondary" style={{ margin: 0, lineHeight: 1.6 }}>
+                  <strong>Hosted 24/7 Live Testnet Stack (Gate 05):</strong> A separate self-hosted
+                  Railway container paired with <code className="mono">bibdrop.vercel.app</code>{' '}
+                  runs two native <code className="mono">fnn v0.10.1</code> nodes on a live{' '}
+                  <code className="mono">500 tCKB</code> Pudge private channel (
+                  <code className="mono">400 tCKB</code> initial outbound,{' '}
+                  <code className="mono">Seller Gallery :4020</code> intentionally offline). Two
+                  live runner claims settled directly on{' '}
+                  <code className="mono">https://bibdrop.vercel.app/claim</code> —{' '}
+                  <code className="mono">Bib #1001</code> (<code className="mono">0x660db2...194101</code>
+                  , <code className="mono">80,686 B</code> JPEG) and{' '}
+                  <code className="mono">Bib #1002</code> (<code className="mono">0x459c5d...b92bf4</code>
+                  , <code className="mono">81,262 B</code> JPEG), each downloaded twice for one
+                  payout (<code className="mono">400/0 -&gt; 398/2 tCKB</code>,{' '}
+                  <code className="mono">reconciliationInvariantOk = true</code>).
+                </p>
+              </div>
             </div>
           </section>
 
-          {/* §08 Reproduce Locally */}
+          {/* §09 Reproduce Locally */}
           <section id="reproduce" className="docs-section" aria-labelledby="heading-reproduce">
             <div className="docs-sec-head">
               <span className="docs-sec-num mono" aria-hidden="true">
-                §08
+                §09
               </span>
               <div>
                 <h2 id="heading-reproduce" className="docs-sec-title">
